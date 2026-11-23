@@ -1,0 +1,41 @@
+# Dữ liệu thô, ảnh và chú thích lớn (tuân thủ quy định không commit data nặng lên repo)
+test/
+data/raw/
+data/images/
+data/annotations/
+cache/
+runs/
+checkpoints/
+
+# Trọng số và file nén lớn
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.pt
+*.pth
+*.bin
+
+# Python & môi trường ảo
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+venv/
+env/
+.env
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.log
+
+# Ngoại lệ: Giữ lại danh sách phân chia split và từ điển artifacts
+!data/splits/
+!data/splits/*.txt
+!artifacts/
+!artifacts/*.json
+!docs/
+

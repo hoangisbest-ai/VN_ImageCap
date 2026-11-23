@@ -1,0 +1,23 @@
+# Thư viện dùng chung cho dự án Chú thích ảnh tiếng Việt (Đề tài 5)
+torch>=2.0.0
+torchvision>=0.15.0
+pillow>=9.5.0
+numpy>=1.24.0
+tqdm>=4.65.0
+tabulate>=0.9.0
+gdown>=4.7.0
+
+# NLP & Tokenizers
+sentencepiece>=0.1.99
+pyvi>=0.1.1
+underthesea>=6.8.0
+
+# Retrieval & Evaluation
+rank-bm25>=0.2.2
+pycocoevalcap @ git+https://github.com/salaniz/pycocoevalcap.git
+
+# Demo & Logging
+gradio>=4.0.0
+wandb>=0.16.0
+pyyaml>=6.0
+
