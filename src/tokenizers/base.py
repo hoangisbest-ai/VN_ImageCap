@@ -27,7 +27,8 @@ class BaseTokenizer:
         return len(self.vocab)
 
     def encode(self, text: str) -> List[int]:
-        raise NotImplementedError
+        tokens = text.lower().split()
+        return [self.vocab.get(t, self.unk_id) for t in tokens]
 
     def decode(self, ids: List[int]) -> str:
         tokens = []
@@ -55,6 +56,17 @@ class BaseTokenizer:
     def load(cls, path: Path | str):
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if cls is BaseTokenizer:
+            kind = data.get("kind", "base")
+            if kind in ("syllable", "syllable_rq3"):
+                from src.tokenizers.syllable import SyllableTokenizer
+                return SyllableTokenizer.load(path)
+            elif kind == "word":
+                from src.tokenizers.word import WordTokenizer
+                return WordTokenizer.load(path)
+            elif kind == "bpe":
+                from src.tokenizers.bpe import BPETokenizer
+                return BPETokenizer.load(path)
         tok = cls(vocab=data["vocab"], kind=data.get("kind", "base"), min_freq=data.get("min_freq", 1))
         return tok
 
@@ -63,8 +75,14 @@ def load_tokenizer(path: Path | str) -> BaseTokenizer:
     with open(path, "r", encoding="utf-8") as f:
         meta = json.load(f)
     kind = meta.get("kind", "syllable")
-    if kind == "syllable" or kind == "syllable_rq3":
+    if kind in ("syllable", "syllable_rq3"):
         from src.tokenizers.syllable import SyllableTokenizer
         return SyllableTokenizer.load(path)
+    elif kind == "word":
+        from src.tokenizers.word import WordTokenizer
+        return WordTokenizer.load(path)
+    elif kind == "bpe":
+        from src.tokenizers.bpe import BPETokenizer
+        return BPETokenizer.load(path)
     return BaseTokenizer.load(path)
 
