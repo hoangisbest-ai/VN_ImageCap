@@ -74,25 +74,38 @@ def evaluate(
             from src.data.dataset import CaptionDataset
             from torch.utils.data import DataLoader
 
-            model = build_model(config)
-            state_dict = ckpt["model"] if "model" in ckpt else ckpt
+            encoder_name = config.get("encoder", config.get("data", {}).get("encoder", "clip_b32"))
+            paths_cfg = config.get("paths", {})
+            max_len = config.get("max_len", 32)
+            eval_dataset = CaptionDataset(
+                split=split,
+                encoder=encoder_name,
+                tokenizer=tokenizer,
+                paths=paths_cfg,
+                mode="eval",
+                max_len=max_len,
+            )
+            eval_loader = DataLoader(eval_dataset, batch_size=batch_size, shuffle=False)
+
+            first_feats = eval_dataset[0]["feats"]
+            feat_dim = config.get("feat_dim", int(first_feats.shape[-1]))
+            model_cfg = config.get("model", config)
+            model = build_model(model_cfg, feat_dim, len(tokenizer))
+            state_dict = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
             model.load_state_dict(state_dict)
             model.to(dev)
             model.eval()
 
-            eval_dataset = CaptionDataset(split=split, mode="eval", config=config)
-            eval_loader = DataLoader(eval_dataset, batch_size=batch_size, shuffle=False)
-
             with torch.no_grad():
                 for batch in eval_loader:
                     feats = batch["feats"].to(dev)
-                    img_ids = batch["image_id"]
+                    img_ids = batch.get("image_ids", batch.get("image_id", []))
 
                     if decode == "greedy":
-                        seqs = greedy_decode(model, feats, max_len=config.get("max_len", 30))
+                        seqs = greedy_decode(model, feats, max_len, tokenizer.bos_id, tokenizer.eos_id)
                     elif decode.startswith("beam"):
                         beam_size = int(decode.replace("beam", "")) if len(decode) > 4 else 3
-                        seqs = beam_search(model, feats, beam_size=beam_size, max_len=config.get("max_len", 30), alpha=alpha)
+                        seqs = beam_search(model, feats, beam_size, max_len, tokenizer.bos_id, tokenizer.eos_id, alpha)
                     else:
                         raise ValueError(f"Kiểu giải mã không hỗ trợ: {decode}")
 

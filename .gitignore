@@ -1,5 +1,7 @@
 # Dữ liệu thô, ảnh và chú thích lớn (tuân thủ quy định không commit data nặng lên repo)
 test/
+vicap-data/
+SSCD/
 data/raw/
 data/images/
 data/annotations/
