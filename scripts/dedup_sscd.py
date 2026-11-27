@@ -125,6 +125,39 @@ def load_dataset_ids(data_root: Path, dataset_name: str, split_name: str) -> Lis
         data = json.load(f)
     return sorted(list({str(img["id"]) for img in data.get("images", [])}))
 
+def resolve_data_root(raw_root: Path) -> Path:
+    if (raw_root / "annotations").exists():
+        return raw_root
+    if (raw_root / "vicap-data" / "annotations").exists():
+        return raw_root / "vicap-data"
+    for candidate_base in [raw_root, Path("/kaggle/input")]:
+        if candidate_base.exists():
+            hits = list(candidate_base.glob("**/annotations/openviic_train.json"))
+            if hits:
+                return hits[0].parent.parent
+    available = [str(p) for p in Path("/kaggle/input").glob("*/*")] if Path("/kaggle/input").exists() else []
+    raise FileNotFoundError(
+        f"Không tìm thấy thư mục 'annotations/' trong '{raw_root}'. "
+        f"Thư mục đang có trong /kaggle/input: {available}"
+    )
+
+def resolve_coco_dir(coco_arg: str | None, data_root: Path) -> Path | None:
+    candidates = [
+        Path(coco_arg) if coco_arg else None,
+        Path("/kaggle/input/coco-2017-dataset/coco2017/train2017"),
+        Path("/kaggle/input/coco2017/train2017"),
+        Path("/kaggle/input/datasets/awsaf49/coco-2017-dataset/coco2017/train2017"),
+        data_root / "images" / "cocovi",
+    ]
+    found = next((p for p in candidates if p and p.exists()), None)
+    if found is not None:
+        return found
+    if Path("/kaggle/input").exists():
+        hits = [p for p in Path("/kaggle/input").glob("**/train2017") if p.is_dir()]
+        if hits:
+            return hits[0]
+    return None
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-root", type=str, default="/kaggle/input/vicap-data")
@@ -138,9 +171,8 @@ def main():
     parser.add_argument("--threshold", type=float, default=0.8)
     args = parser.parse_args()
 
-    data_root = Path(args.data_root)
-    if not (data_root / "annotations").exists() and (data_root / "vicap-data" / "annotations").exists():
-        data_root = data_root / "vicap-data"
+    data_root = resolve_data_root(Path(args.data_root))
+    print(f"[*] Sử dụng data_root: {data_root}")
     cache_dir = Path(args.cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     out_dir = Path(args.output_dir)
@@ -151,8 +183,7 @@ def main():
     if not model_path.exists() and Path("SSCD/sscd_disc_mixup.torchscript.pt").exists():
         model_path = Path("SSCD/sscd_disc_mixup.torchscript.pt")
     if not model_path.exists():
-        print(f"[!] Không tìm thấy file model {args.model_path}")
-        return
+        raise FileNotFoundError(f"Không tìm thấy file model SSCD: {args.model_path}")
 
     model = torch.jit.load(str(model_path), map_location=device)
     model.eval()
@@ -177,20 +208,15 @@ def main():
         else:
             img_ids = load_dataset_ids(data_root, ds, sp)
             if not img_ids:
-                continue
+                raise FileNotFoundError(f"Không tìm thấy annotation hoặc ảnh cho '{key}' tại {data_root / 'annotations'}")
             if ds == "cocovi":
-                coco_candidates = [
-                    Path(args.coco_img_dir) if args.coco_img_dir else None,
-                    Path("/kaggle/input/coco-2017-dataset/coco2017/train2017"),
-                    Path("/kaggle/input/coco2017/train2017"),
-                    Path("/kaggle/input/datasets/awsaf49/coco-2017-dataset/coco2017/train2017"),
-                    data_root / "images" / "cocovi",
-                ]
-                img_dir = next((p for p in coco_candidates if p and p.exists()), None)
+                img_dir = resolve_coco_dir(args.coco_img_dir, data_root)
                 if img_dir is None:
-                    print("[!] Bỏ qua cocovi_train vì chưa có thư mục ảnh COCO train2017 (dùng --coco-img-dir khi chạy trên Kaggle).")
-                    id_lists[key] = img_ids
-                    continue
+                    raise FileNotFoundError(
+                        "Không tìm thấy thư mục ảnh COCO train2017 trên Kaggle! "
+                        "Hãy Add Input bộ COCO 2017 vào Kaggle Notebook hoặc truyền --coco-img-dir đúng đường dẫn."
+                    )
+                print(f"[*] Sử dụng ảnh COCO train2017 tại: {img_dir}")
             else:
                 img_dir = data_root / "images" / ds
             dataset = ImageFolderDataset(img_dir, img_ids, transform=transform)

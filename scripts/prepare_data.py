@@ -173,6 +173,8 @@ def filter_by_splits(out_dir: Path, splits_dir: Path) -> Dict[str, Dict[str, int
             continue
         with open(split_file, "r", encoding="utf-8") as f:
             valid_ids = {line.strip() for line in f if line.strip()}
+        if not valid_ids:
+            raise ValueError(f"File split rỗng (0 IDs): {split_file}. Hãy kiểm tra lại bước dedup_sscd trước khi lọc.")
         with open(ann_file, "r", encoding="utf-8") as f:
             data = json.load(f)
         imgs = [img for img in data.get("images", []) if str(img.get("id", "")) in valid_ids]
