@@ -125,16 +125,36 @@ def load_dataset_ids(data_root: Path, dataset_name: str, split_name: str) -> Lis
         data = json.load(f)
     return sorted(list({str(img["id"]) for img in data.get("images", [])}))
 
+def _find_subdir_shallow(base: Path, target_check, max_depth: int = 4) -> Path | None:
+    if not base.exists():
+        return None
+    skip_dirs = {"images", "train2017", "val2017", "test2017", "annotations"}
+    queue = [(base, 0)]
+    while queue:
+        cur, depth = queue.pop(0)
+        res = target_check(cur)
+        if res is not None:
+            return res
+        if depth >= max_depth:
+            continue
+        try:
+            with os.scandir(cur) as it:
+                for entry in it:
+                    if entry.is_dir() and entry.name not in skip_dirs:
+                        queue.append((Path(entry.path), depth + 1))
+        except OSError:
+            pass
+    return None
+
 def resolve_data_root(raw_root: Path) -> Path:
     if (raw_root / "annotations").exists():
         return raw_root
     if (raw_root / "vicap-data" / "annotations").exists():
         return raw_root / "vicap-data"
-    for candidate_base in [raw_root, Path("/kaggle/input")]:
-        if candidate_base.exists():
-            hits = list(candidate_base.glob("**/annotations/openviic_train.json"))
-            if hits:
-                return hits[0].parent.parent
+    check_fn = lambda d: d if (d / "annotations" / "openviic_train.json").exists() else None
+    found = _find_subdir_shallow(raw_root, check_fn, max_depth=3) or _find_subdir_shallow(Path("/kaggle/input"), check_fn, max_depth=4)
+    if found is not None:
+        return found
     available = [str(p) for p in Path("/kaggle/input").glob("*/*")] if Path("/kaggle/input").exists() else []
     raise FileNotFoundError(
         f"Không tìm thấy thư mục 'annotations/' trong '{raw_root}'. "
@@ -147,16 +167,14 @@ def resolve_coco_dir(coco_arg: str | None, data_root: Path) -> Path | None:
         Path("/kaggle/input/coco-2017-dataset/coco2017/train2017"),
         Path("/kaggle/input/coco2017/train2017"),
         Path("/kaggle/input/datasets/awsaf49/coco-2017-dataset/coco2017/train2017"),
+        Path("/kaggle/input/notebooks/derekxue/coco-2017-dataset/coco2017/train2017"),
+        Path("/kaggle/input/notebooks/derekxue/coco-2017-dataset/train2017"),
         data_root / "images" / "cocovi",
     ]
     found = next((p for p in candidates if p and p.exists()), None)
     if found is not None:
         return found
-    if Path("/kaggle/input").exists():
-        hits = [p for p in Path("/kaggle/input").glob("**/train2017") if p.is_dir()]
-        if hits:
-            return hits[0]
-    return None
+    return _find_subdir_shallow(Path("/kaggle/input"), lambda d: d if d.name == "train2017" else None, max_depth=5)
 
 def main():
     parser = argparse.ArgumentParser()
