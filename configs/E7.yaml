@@ -1,0 +1,15 @@
+name: E7
+seed: 1
+paths:
+  data_root: /kaggle/input/vicap-data
+  feat_root: [/kaggle/input/vicap-features, /kaggle/input/vicap-features-coco]
+  run_root: /kaggle/working/runs
+# Train trên COCO dịch máy (RQ3). Trước khi chạy: A xác nhận cocovi_train đã bỏ ảnh UIT-ViIC và ảnh trùng tập test.
+data: {train: cocovi_train, val: openviic_val, encoder: clip_b32}
+tokenizer: artifacts/tok_syllable_rq3.json
+# TODO: thay bằng decoder tốt nhất (so E3 với E4 cuối ngày 9) và siêu tham số đã chốt của E1
+model: {type: lstm, d_model: 512, emb: 512, hidden: 512, attn: 512, dropout: 0.5, lambda_attn: 1.0}
+optim: {name: adam, lr: 4.0e-4, weight_decay: 0.0, grad_clip: 5.0, schedule: plateau, warmup_steps: 0}
+train: {batch_size: 128, max_epochs: 8, patience: 2, label_smoothing: 0.0, amp: true, init_from: null, save_every_steps: 2000}
+decode: {max_len: 32}
+wandb: {project: vi-captioning, entity: ___}

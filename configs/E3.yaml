@@ -1,0 +1,14 @@
+name: E3
+seed: 1
+paths:
+  data_root: /kaggle/input/vicap-data
+  feat_root: [/kaggle/input/vicap-features, /kaggle/input/vicap-features-coco]
+  run_root: /kaggle/working/runs
+# Chép E1, chỉ đổi encoder; không tinh chỉnh lại (HUONG_DAN_B ngày 8-9). Sửa E1 thì sửa lại file này cho khớp.
+data: {train: openviic_train, val: openviic_val, encoder: clip_b32}
+tokenizer: artifacts/tok_syllable.json
+model: {type: lstm, d_model: 512, emb: 512, hidden: 512, attn: 512, dropout: 0.5, lambda_attn: 1.0}
+optim: {name: adam, lr: 4.0e-4, weight_decay: 0.0, grad_clip: 5.0, schedule: plateau, warmup_steps: 0}
+train: {batch_size: 128, max_epochs: 30, patience: 5, label_smoothing: 0.0, amp: true, init_from: null, save_every_steps: 0}
+decode: {max_len: 32}
+wandb: {project: vi-captioning, entity: ___}

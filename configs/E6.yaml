@@ -1,0 +1,16 @@
+name: E6
+seed: 1
+paths:
+  data_root: /kaggle/input/vicap-data
+  feat_root: [/kaggle/input/vicap-features, /kaggle/input/vicap-features-coco]
+  run_root: /kaggle/working/runs
+# Tinh chỉnh E7 trên dữ liệu tiếng Việt gốc (RQ3). Như E7, nhưng đổi train, init_from, lr = 1/4 lr gốc.
+data: {train: openviic_train, val: openviic_val, encoder: clip_b32}
+tokenizer: artifacts/tok_syllable_rq3.json
+# TODO: giữ đúng model của E7
+model: {type: lstm, d_model: 512, emb: 512, hidden: 512, attn: 512, dropout: 0.5, lambda_attn: 1.0}
+optim: {name: adam, lr: 1.0e-4, weight_decay: 0.0, grad_clip: 5.0, schedule: plateau, warmup_steps: 0}
+# init_from: đường dẫn best.pt của E7 sau khi Add Input vicap-checkpoints
+train: {batch_size: 128, max_epochs: 15, patience: 4, label_smoothing: 0.0, amp: true, init_from: /kaggle/input/vicap-checkpoints/E7_s1/best.pt, save_every_steps: 0}
+decode: {max_len: 32}
+wandb: {project: vi-captioning, entity: ___}
