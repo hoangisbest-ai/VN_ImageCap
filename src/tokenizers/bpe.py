@@ -32,7 +32,7 @@ class BPETokenizer(BaseTokenizer):
     def decode(self, ids: List[int]) -> str:
         clean_ids = [i for i in ids if i not in (self.pad_id, self.bos_id, self.eos_id)]
         raw_text = self.sp.decode_ids(clean_ids)
-        return " ".join(raw_text.replace(" ", " ").split())
+        return " ".join(raw_text.replace("\u2581", " ").split())
 
     @classmethod
     def train(

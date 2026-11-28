@@ -87,7 +87,7 @@ def build_word_vocab(ann_paths: List[Path], min_freq: int = 5, cache_seg_file: P
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--kind", type=str, default="syllable", choices=["syllable", "word", "bpe"])
-    parser.add_argument("--train", type=str, default=None, help="Tên split train hoặc đường dẫn json")
+    parser.add_argument("--train", nargs="+", default=None, help="Tên split train hoặc đường dẫn json (nhiều split cách nhau bởi khoảng trắng)")
     parser.add_argument("--min-freq", type=int, default=5)
     parser.add_argument("--vocab-size", type=int, default=3000)
     parser.add_argument("--out", type=str, default=None)
@@ -96,12 +96,23 @@ def main():
 
     default_out = f"artifacts/tok_{args.kind}.json" if not args.out else args.out
 
-    if args.train and Path(args.train).exists():
-        ann_paths = [Path(args.train)]
+    ann_paths = []
+    if args.train:
+        for item in args.train:
+            for token in item.split(","):
+                token = token.strip()
+                if not token:
+                    continue
+                p_direct = Path(token)
+                p_ann = Path(f"data/annotations/{token}.json")
+                if p_direct.exists():
+                    ann_paths.append(p_direct)
+                elif p_ann.exists():
+                    ann_paths.append(p_ann)
+                else:
+                    print(f"[!] Cảnh báo: không tìm thấy split '{token}'")
     else:
-        search_splits = [args.train] if args.train else ["openviic_train", "cocovi_train", "uitviic_train"]
-        ann_paths = []
-        for s in search_splits:
+        for s in ["openviic_train", "cocovi_train", "uitviic_train"]:
             p = Path(f"data/annotations/{s}.json")
             if p.exists():
                 ann_paths.append(p)

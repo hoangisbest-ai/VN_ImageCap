@@ -57,25 +57,30 @@ def main():
                 f.write(f"{item}\n")
         print(f"  + {p.stem:<18}: {len(ids):,} ảnh -> data/splits/{p.stem}.txt")
 
-    # 4. Xây dựng vocabulary âm tiết
-    run_step("4. Xây dựng bộ từ điển âm tiết (build)", [
-        sys.executable, "-m", "src.tokenizers.build", "--kind", "syllable", "--train", "cocovi_train", "--min-freq", "5", "--out", "artifacts/tok_syllable.json"
+    # 4. Xây dựng các bộ từ điển G3 từ tập chính (ưu tiên openviic_train)
+    primary_train = "openviic_train" if Path("data/annotations/openviic_train.json").exists() else "cocovi_train"
+    run_step("4. Xây dựng bộ từ điển âm tiết (syllable)", [
+        sys.executable, "-m", "src.tokenizers.build", "--kind", "syllable", "--train", primary_train, "--min-freq", "5", "--out", "artifacts/tok_syllable.json"
     ])
+    run_step("4.1 Xây dựng bộ từ điển từ ghép (word)", [
+        sys.executable, "-m", "src.tokenizers.build", "--kind", "word", "--train", primary_train, "--min-freq", "5", "--out", "artifacts/tok_word.json"
+    ])
+    run_step("4.2 Xây dựng bộ từ điển BPE (bpe)", [
+        sys.executable, "-m", "src.tokenizers.build", "--kind", "bpe", "--train", primary_train, "--vocab-size", "3000", "--out", "artifacts/tok_bpe.json"
+    ])
+    if Path("data/annotations/cocovi_train.json").exists() and Path("data/annotations/openviic_train.json").exists():
+        run_step("4.3 Xây dựng bộ từ điển âm tiết RQ3 (cocovi_train + openviic_train)", [
+            sys.executable, "-m", "src.tokenizers.build", "--kind", "syllable", "--train", "cocovi_train", "openviic_train", "--min-freq", "5", "--out", "artifacts/tok_syllable_rq3.json"
+        ])
 
     # 5. Phân tích thống kê & xuất báo cáo docs/data_stats.md
     run_step("5. Phân tích thống kê dữ liệu (caption_stats)", [
         sys.executable, "scripts/caption_stats.py", "--annotations-dir", "data/annotations", "--splits-dir", "data/splits", "--output-report", "docs/data_stats.md"
     ])
 
-    # 6. Chạy bộ unit tests kiểm thử chất lượng
-    run_step("6. Chạy unit tests", [
-        sys.executable, "tests/test_normalize.py"
-    ])
-    run_step("6.1 Chạy test tokenizer", [
-        sys.executable, "tests/test_tokenizers.py"
-    ])
-    run_step("6.2 Chạy test metric caption", [
-        sys.executable, "tests/test_caption_metrics.py"
+    # 6. Chạy toàn bộ bộ unit tests kiểm thử chất lượng
+    run_step("6. Chạy unit tests (pytest)", [
+        sys.executable, "-m", "pytest", "tests", "-q"
     ])
 
     print("\n[V] HOÀN TẤT TOÀN BỘ QUY TRÌNH! TẤT CẢ DỮ LIỆU & BÁO CÁO ĐÃ SẴN SÀNG.")

@@ -9,24 +9,49 @@ def clean_raw_text(text: str) -> str:
         return ""
     return " ".join(unicodedata.normalize("NFC", text).split())
 
+def _find_split_file(ov_dir: Path, split: str) -> Path | None:
+    patterns = [f"*{split}*.json"]
+    if split == "val":
+        patterns.append("*dev*.json")
+    for pat in patterns:
+        matches = sorted(ov_dir.glob(pat))
+        if matches:
+            return matches[0]
+    return None
+
 def process_openviic(raw_dir: Path, out_dir: Path) -> Dict[str, Dict[str, int]]:
     stats = {}
     for split in ["train", "val", "test"]:
-        ann_files = list(raw_dir.glob(f"*{split}*.json"))
-        if not ann_files:
+        ann_file = _find_split_file(raw_dir, split)
+        if not ann_file:
             continue
-        with open(ann_files[0], "r", encoding="utf-8") as f:
+        with open(ann_file, "r", encoding="utf-8") as f:
             raw_data = json.load(f)
 
-        images = [
-            {"id": str(img.get("id", img.get("file_name", ""))).split(".")[0], "file_name": img.get("file_name", f"{str(img.get('id', '')).split('.')[0]}.jpg")}
-            for img in raw_data.get("images", [])
-        ]
+        images = []
         annotations = []
-        for idx, ann in enumerate(raw_data.get("annotations", [])):
-            cap = clean_raw_text(ann.get("caption", ""))
-            if cap:
-                annotations.append({"id": ann.get("id", idx), "image_id": str(ann.get("image_id", "")).split(".")[0], "caption": cap})
+
+        if isinstance(raw_data, dict) and "images" not in raw_data:
+            ann_id = 0
+            for fname, entry in raw_data.items():
+                stem_id = Path(fname).stem
+                images.append({"id": stem_id, "file_name": fname})
+                caps = entry.get("captions", []) if isinstance(entry, dict) else []
+                for cap_text in caps:
+                    cap = clean_raw_text(cap_text)
+                    if cap:
+                        annotations.append({"id": ann_id, "image_id": stem_id, "caption": cap})
+                        ann_id += 1
+        else:
+            for img in raw_data.get("images", []):
+                fn = img.get("file_name", f"{Path(str(img.get('id', ''))).stem}.jpg")
+                stem_id = Path(str(img.get("id", fn))).stem
+                images.append({"id": stem_id, "file_name": fn})
+            for idx, ann in enumerate(raw_data.get("annotations", [])):
+                cap = clean_raw_text(ann.get("caption", ""))
+                if cap:
+                    stem_id = Path(str(ann.get("image_id", ""))).stem
+                    annotations.append({"id": ann.get("id", idx), "image_id": stem_id, "caption": cap})
 
         with open(out_dir / f"openviic_{split}.json", "w", encoding="utf-8") as f:
             json.dump({"images": images, "annotations": annotations}, f, ensure_ascii=False, indent=2)
@@ -140,10 +165,30 @@ def process_uitviic(coco_dir: Path, out_dir: Path) -> Dict[str, Dict[str, int]]:
         stats[f"uitviic_{sp_key}"] = {"images": len(images), "captions": len(annotations)}
     return stats
 
+def filter_by_splits(out_dir: Path, splits_dir: Path) -> Dict[str, Dict[str, int]]:
+    filtered_stats = {}
+    for ann_file in sorted(out_dir.glob("*.json")):
+        split_file = splits_dir / f"{ann_file.stem}.txt"
+        if not split_file.exists():
+            continue
+        with open(split_file, "r", encoding="utf-8") as f:
+            valid_ids = {line.strip() for line in f if line.strip()}
+        if not valid_ids:
+            raise ValueError(f"File split rỗng (0 IDs): {split_file}. Hãy kiểm tra lại bước dedup_sscd trước khi lọc.")
+        with open(ann_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        imgs = [img for img in data.get("images", []) if str(img.get("id", "")) in valid_ids]
+        anns = [ann for ann in data.get("annotations", []) if str(ann.get("image_id", "")) in valid_ids]
+        with open(ann_file, "w", encoding="utf-8") as f:
+            json.dump({"images": imgs, "annotations": anns}, f, ensure_ascii=False, indent=2)
+        filtered_stats[ann_file.stem] = {"images": len(imgs), "captions": len(anns)}
+    return filtered_stats
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw-dir", type=str, default=None)
     parser.add_argument("--out-dir", type=str, default="data/annotations")
+    parser.add_argument("--splits-dir", type=str, default=None, help="Nếu truyền vào, lọc lại annotations theo data/splits/*.txt")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -155,9 +200,9 @@ def main():
     for s_dir in search_dirs:
         if not s_dir.exists():
             continue
-        ov_dir = s_dir / "openviic" if (s_dir / "openviic").exists() else s_dir
-        if list(ov_dir.glob("*openviic*.json")):
-            all_stats.update(process_openviic(ov_dir, out_dir))
+        ov_candidates = list(s_dir.glob("**/uit-openviic-annotation-*.json")) + list(s_dir.glob("**/*openviic*.json"))
+        if ov_candidates and "openviic_train" not in all_stats:
+            all_stats.update(process_openviic(ov_candidates[0].parent, out_dir))
 
         xm = list(s_dir.glob("**/captions.jsonl")) + list(s_dir.glob("*caption*.jsonl"))
         if xm and "xm3600_test" not in all_stats:
@@ -174,6 +219,9 @@ def main():
             all_stats.update(process_cocovi(target_coco, out_dir))
         if list(target_coco.glob("uitviic_captions_*.json")):
             all_stats.update(process_uitviic(target_coco, out_dir))
+
+    if args.splits_dir and Path(args.splits_dir).exists():
+        all_stats.update(filter_by_splits(out_dir, Path(args.splits_dir)))
 
     for key, val in all_stats.items():
         print(f"{key:<18}: {val['images']:,} ảnh | {val['captions']:,} câu")
