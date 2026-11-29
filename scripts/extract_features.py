@@ -52,7 +52,7 @@ def build_encoder(name: str, device: torch.device, pretrained: bool = True):
 
     arch, tag = {
         "clip_b32": ("xlm-roberta-base-ViT-B-32", "laion5b_s13b_b90k"),
-        "clip_b16": ("ViT-B-16", "openai"),
+        "clip_b16": ("ViT-B-16-quickgelu", "openai"),  # trọng số OpenAI train với QuickGELU
     }[name]
     model, _, preprocess = open_clip.create_model_and_transforms(arch, pretrained=tag if pretrained else None)
     model = model.eval().to(device)
