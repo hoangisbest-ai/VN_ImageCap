@@ -1,0 +1,14 @@
+name: R2
+seed: 1
+paths:
+  data_root: /kaggle/input/vicap-data
+  feat_root: [/kaggle/input/vicap-features]
+  run_root: /kaggle/working/runs
+# RQ5: tinh chỉnh nhánh văn bản kiểu LiT trên OpenViIC, nhánh ảnh khóa hoàn toàn
+# (dùng clip_b32/<dataset>.pooled.npy nên không có forward ảnh nào trong vòng train).
+data: {train: openviic_train, val: openviic_val}
+optim: {lr_encoder: 2.0e-5, lr_projection: 1.0e-4, weight_decay: 0.1, warmup_steps: 100}
+# freeze_layers: khóa embedding + 6 lớp XLM-R đầu, tinh chỉnh 6 lớp cuối + lớp chiếu
+train: {batch_size: 256, max_epochs: 5, freeze_layers: 6, amp: true, eval_batch_size: 256}
+# Chọn checkpoint theo `mean` của R@K trên val; temperature học được, chặn trên ở log(100).
+wandb: {project: vi-captioning, entity: ___}

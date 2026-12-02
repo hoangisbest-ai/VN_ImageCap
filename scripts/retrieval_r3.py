@@ -1,0 +1,97 @@
+"""R3 — tìm ảnh zero-shot bằng Jina CLIP v2, mốc so sánh mạnh (HUONG_DAN_C ngày 10-11).
+
+    python scripts/retrieval_r3.py --split openviic_test \
+        --data-root /kaggle/input/vicap-data --out runs/R3/results/openviic_test.json
+
+Khác R1 ở chỗ Jina là model riêng, không dùng được `pooled.npy` của OpenCLIP, nên
+phải mã hóa thẳng từ ảnh gốc trong `<data_root>/images/<dataset>/` (G1).
+
+Lưu ý: `trust_remote_code=True` cho phép tải và chạy mã của repo `jinaai/jina-clip-v2`
+trên Hugging Face — đây là yêu cầu của model, chỉ chạy trên Kaggle/môi trường dùng một lần.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+from src.eval.retrieval_metrics import retrieval_metrics
+from src.models.retrieval import load_split
+
+MODEL_ID = "jinaai/jina-clip-v2"
+IMG_EXT = (".jpg", ".jpeg", ".png")
+
+
+def find_images(image_dir: Path, image_ids):
+    """Trả (đường dẫn theo đúng thứ tự image_ids, danh sách id thiếu file)."""
+    paths, missing = [], []
+    for image_id in image_ids:
+        hit = next((image_dir / f"{image_id}{e}" for e in IMG_EXT
+                    if (image_dir / f"{image_id}{e}").exists()), None)
+        if hit is None:
+            missing.append(image_id)
+        else:
+            paths.append(str(hit))
+    return paths, missing
+
+
+@torch.no_grad()
+def encode_in_batches(fn, items, batch_size, label):
+    out = []
+    for start in range(0, len(items), batch_size):
+        chunk = items[start : start + batch_size]
+        emb = fn(chunk)
+        out.append(emb if isinstance(emb, np.ndarray) else np.asarray(emb))
+        print(f"  {label}: {min(start + batch_size, len(items))}/{len(items)}", end="\r")
+    print()
+    arr = torch.from_numpy(np.concatenate(out)).float()
+    return torch.nn.functional.normalize(arr, p=2, dim=-1)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="R3: Jina CLIP v2 zero-shot")
+    ap.add_argument("--split", required=True, help="openviic_test hoặc xm3600_test")
+    ap.add_argument("--data-root", required=True)
+    ap.add_argument("--image-dir", default=None, help="mặc định <data_root>/images/<dataset>")
+    ap.add_argument("--out", default=None, help="mặc định runs/R3/results/<split>.json")
+    ap.add_argument("--batch-size", type=int, default=32)
+    args = ap.parse_args()
+
+    dataset = args.split.rsplit("_", 1)[0]
+    data_root = Path(args.data_root)
+    image_dir = Path(args.image_dir) if args.image_dir else data_root / "images" / dataset
+
+    image_ids, captions, txt2img = load_split(data_root / "annotations" / f"{args.split}.json")
+    paths, missing = find_images(image_dir, image_ids)
+    if missing:
+        raise FileNotFoundError(f"Thiếu {len(missing)} ảnh trong {image_dir}, ví dụ {missing[:3]}")
+    print(f"{args.split}: {len(paths)} ảnh, {len(captions)} câu")
+
+    from transformers import AutoModel
+
+    model = AutoModel.from_pretrained(MODEL_ID, trust_remote_code=True)
+    model = model.eval().to("cuda" if torch.cuda.is_available() else "cpu")
+
+    image_emb = encode_in_batches(model.encode_image, paths, args.batch_size, "ảnh")
+    text_emb = encode_in_batches(model.encode_text, captions, args.batch_size * 8, "câu")
+    metrics = retrieval_metrics((text_emb @ image_emb.T).numpy(), np.asarray(txt2img))
+
+    out_file = Path(args.out or f"runs/R3/results/{args.split}.json")
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text(json.dumps(
+        {"run": "R3", "split": args.split, "model": MODEL_ID, "n_images": len(paths),
+         "n_captions": len(captions), "metrics": metrics},
+        ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[V] {out_file}")
+    for k, v in metrics.items():
+        print(f"  {k:<8}: {v:.2f}")
+
+
+if __name__ == "__main__":
+    main()
