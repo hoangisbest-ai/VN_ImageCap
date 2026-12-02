@@ -72,6 +72,12 @@ Mức kiểm chứng:
   bốn file `clip_b32/*.pooled.npy` đều thấy; số liệu split khớp (`openviic_test` 2.001 ảnh /
   10.001 câu, `xm3600_test` 3.600 / 7.350).
 - Cờ `label_smoothing = 0` của cổng overfit in ra đúng như thiết kế.
+- Train đầy đủ E2 (resnet50 + Transformer), 2 seed song song: CIDEr val **44,31** (s1, epoch 7)
+  và **43,36** (s2, epoch 7), dừng sớm ở epoch 12, ~9 phút mỗi seed.
+- Train đầy đủ E4 (clip_b32 + Transformer), 2 seed song song: CIDEr val **53,56** (s1, epoch 9)
+  và **53,33** (s2, epoch 9), dừng sớm ở epoch 14, 10 phút cho cả hai seed.
+- Hai lần train trên là bằng chứng vòng train G7 và early stopping chạy đúng trên GPU thật, và
+  là cơ sở để chốt "decoder tốt nhất" — phân tích ở `docs/chon_decoder.md`.
 
 **Phát hiện về nền tảng Kaggle** (không phải lỗi mã, nhưng đã làm hỏng 2 lần chạy):
 
@@ -82,6 +88,15 @@ Mức kiểm chứng:
   `COMMIT.txt`), giữ nguyên đường clone cho người chạy từ UI.
 - Khi tạo dataset, Kaggle **tự giải nén** tarball và **chuyển file dạng bảng sang CSV** nếu
   thiếu cờ `-t` — cờ này bắt buộc, không thì `data/splits/*.txt` và `artifacts/*.json` hỏng.
+- **Hàng chờ GPU áp đảo thời gian tính toán.** Run E4 mất 155 phút tính từ lúc push, nhưng
+  mốc thời gian trong log kernel cho thấy nó chỉ chạy **10 phút** — 145 phút còn lại là xếp
+  hàng. Nên dồn tối đa việc vào mỗi lần push thay vì push nhiều lần ngắn. Hiện `jobs` trong
+  notebook là tích Descartes `CONFIG × VARIANTS × SEEDS`, nên không diễn đạt được kiểu
+  "E2 seed 3 + E5 seed 1, 2" trong một lượt; muốn dồn triệt để thì phải cho khai báo từng
+  cặp (config, seed).
+- `kaggle kernels output` có `--file-pattern` (regex) để tải chọn lọc, và nhận
+  `<owner>/<kernel>/<version>` để đọc output của version cũ. Hai thứ này cần thiết vì mỗi
+  checkpoint 177 MB: chỉ lấy `.*\.(jsonl|yaml)$` là đủ đọc số liệu, khỏi tải 708 MB.
 
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
