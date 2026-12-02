@@ -46,7 +46,10 @@ def evaluate(
         with open(cfg_file, "r", encoding="utf-8") as f:
             config = yaml.safe_load(f) or {}
 
-    tok_path = config.get("tokenizer", {}).get("path", "artifacts/tok_syllable.json")
+    # G7 ghi `tokenizer` là chuỗi đường dẫn; chấp nhận thêm dạng {"path": ...} cho tương thích
+    tok_path = config.get("tokenizer", "artifacts/tok_syllable.json")
+    if isinstance(tok_path, dict):
+        tok_path = tok_path.get("path", "artifacts/tok_syllable.json")
     tokenizer = load_tokenizer(tok_path) if Path(tok_path).exists() else None
 
     # Tìm file chú thích tham chiếu
@@ -63,60 +66,62 @@ def evaluate(
 
     preds = {}
 
-    # Nếu có model và checkpoint thật thì thực thi giải mã
-    if ckpt_file.exists():
+    # Có checkpoint thì giải mã thật. Mọi lỗi ở nhánh này đều để nổ ra:
+    # nuốt lỗi rồi chép câu tham chiếu làm dự đoán sẽ cho điểm gần tuyệt đối mà không ai biết.
+    simulated = not ckpt_file.exists()
+    if not simulated:
+        if tokenizer is None:
+            raise FileNotFoundError(f"Không nạp được tokenizer từ {tok_path}")
+
+        from torch.utils.data import DataLoader
+
+        from src.data.caption_dataset import CaptionDataset
+        from src.decoding.search import beam_search, greedy_decode
+        from src.models import build_model
+
         dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        ckpt = torch.load(ckpt_file, map_location=dev)
+        ckpt = torch.load(ckpt_file, map_location=dev, weights_only=False)
+        max_len = config["decode"]["max_len"]
 
-        try:
-            from src.models import build_model
-            from src.decoding.search import greedy_decode, beam_search
-            from src.data.dataset import CaptionDataset
-            from torch.utils.data import DataLoader
+        eval_dataset = CaptionDataset(
+            split=split,
+            encoder=config["data"]["encoder"],
+            tokenizer=tokenizer,
+            paths=config["paths"],
+            mode="eval",
+            max_len=max_len,
+        )
+        eval_loader = DataLoader(
+            eval_dataset, batch_size=batch_size, shuffle=False, collate_fn=eval_dataset.collate
+        )
 
-            encoder_name = config.get("encoder", config.get("data", {}).get("encoder", "clip_b32"))
-            paths_cfg = config.get("paths", {})
-            max_len = config.get("max_len", 32)
-            eval_dataset = CaptionDataset(
-                split=split,
-                encoder=encoder_name,
-                tokenizer=tokenizer,
-                paths=paths_cfg,
-                mode="eval",
-                max_len=max_len,
-            )
-            eval_loader = DataLoader(eval_dataset, batch_size=batch_size, shuffle=False)
+        model = build_model(config["model"], eval_dataset.feat_dim, len(tokenizer))
+        model.load_state_dict(ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt)
+        model.to(dev).eval()
 
-            first_feats = eval_dataset[0]["feats"]
-            feat_dim = config.get("feat_dim", int(first_feats.shape[-1]))
-            model_cfg = config.get("model", config)
-            model = build_model(model_cfg, feat_dim, len(tokenizer))
-            state_dict = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
-            model.load_state_dict(state_dict)
-            model.to(dev)
-            model.eval()
+        if decode == "greedy":
+            beam_size = None
+        elif decode.startswith("beam") and decode[4:].isdigit():
+            beam_size = int(decode[4:])
+        else:
+            raise ValueError(f"Kiểu giải mã không hỗ trợ: {decode}")
 
-            with torch.no_grad():
-                for batch in eval_loader:
-                    feats = batch["feats"].to(dev)
-                    img_ids = batch.get("image_ids", batch.get("image_id", []))
-
-                    if decode == "greedy":
-                        seqs = greedy_decode(model, feats, max_len, tokenizer.bos_id, tokenizer.eos_id)
-                    elif decode.startswith("beam"):
-                        beam_size = int(decode.replace("beam", "")) if len(decode) > 4 else 3
-                        seqs = beam_search(model, feats, beam_size, max_len, tokenizer.bos_id, tokenizer.eos_id, alpha)
-                    else:
-                        raise ValueError(f"Kiểu giải mã không hỗ trợ: {decode}")
-
-                    for img_id, token_ids in zip(img_ids, seqs):
-                        preds[str(img_id)] = tokenizer.decode(token_ids.tolist() if hasattr(token_ids, "tolist") else token_ids)
-        except ImportError:
-            # Fallback nếu B/C chưa hoàn thiện module
-            for img_id in target_ids:
-                preds[img_id] = refs[img_id][0] if refs[img_id] else ""
+        with torch.no_grad():
+            for batch in eval_loader:
+                feats = batch["feats"].to(dev)
+                if beam_size is None:
+                    seqs = greedy_decode(model, feats, max_len, tokenizer.bos_id, tokenizer.eos_id)
+                else:
+                    seqs = beam_search(
+                        model, feats, beam_size, max_len, tokenizer.bos_id, tokenizer.eos_id, alpha
+                    )
+                for img_id, ids in zip(batch["image_ids"], seqs):
+                    preds[str(img_id)] = tokenizer.decode([int(i) for i in ids])
     else:
-        # Chế độ kiểm thử/mô phỏng khi chưa có checkpoint thật
+        # Không có checkpoint: chỉ chạy thông đường ống (notebook của mảng A dùng).
+        # Dự đoán chính là câu tham chiếu nên điểm sẽ gần tuyệt đối — KHÔNG phải kết quả thật.
+        print(f"[!] CẢNH BÁO: không thấy {ckpt_file}. Đang chạy chế độ mô phỏng: "
+              f"dự đoán được chép từ câu tham chiếu, điểm số bên dưới VÔ NGHĨA.")
         for img_id in target_ids:
             preds[img_id] = refs[img_id][0] if refs[img_id] else ""
 
@@ -131,6 +136,8 @@ def evaluate(
         "metrics": metrics,
         "captions": preds,
     }
+    if simulated:
+        out_payload["simulated"] = True  # scripts/make_tables.py phải bỏ qua file có cờ này
 
     results_dir = run_dir / "results"
     results_dir.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,13 @@
 
 python scripts/overfit_batch.py --config configs/E1.yaml [--n 64 --steps 300]
 Lấy n cặp từ n ảnh khác nhau (mỗi ảnh 1 câu) để bài toán có lời giải duy nhất.
+
+Cổng này luôn chạy với label_smoothing = 0, bỏ qua giá trị trong config. Lý do:
+smoothing sinh ra để *ngăn* mô hình đặt toàn bộ xác suất vào token đúng, nên nó
+chặn đúng cái mà phép thử này muốn đo. Với ε = 0,1 và từ điển 1.918 token, CE có
+smoothing không xuống dưới ~1,08 được, còn CE không smoothing cũng chỉ tới
+-log(1 - ε) = 0,105 — cả hai đều trượt ngưỡng 0,1 dù mô hình hoàn toàn bình thường.
+Tắt smoothing thì E1/E3 (vốn đã ε = 0) không đổi gì, còn E2/E4/E5 mới đo được.
 """
 import argparse
 import sys
@@ -44,8 +51,13 @@ def main():
     model = build_model(cfg["model"], ds.feat_dim, len(tok)).to(device).train()
     opt = build_optimizer(model, cfg["optim"])
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
+    config_smoothing = cfg["train"].get("label_smoothing", 0.0)
+    if config_smoothing:
+        print(f"[i] Config đặt label_smoothing = {config_smoothing}, cổng overfit chạy với 0 "
+              f"(xem docstring): có smoothing thì CE không xuống dưới ~1,08 được.")
+
     for step in range(1, args.steps + 1):
-        loss, ce = compute_loss(model, batch, tok.pad_id, cfg["train"].get("label_smoothing", 0.0), device, amp)
+        loss, ce = compute_loss(model, batch, tok.pad_id, 0.0, device, amp)
         opt.zero_grad(set_to_none=True)
         scaler.scale(loss).backward()
         scaler.step(opt)
