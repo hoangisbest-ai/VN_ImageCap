@@ -64,6 +64,25 @@ Mức kiểm chứng:
 - Demo chạy thật với checkpoint E3 và 13.300 ảnh OpenViIC: cả hai tab đều trả kết quả
   hợp lý (truy vấn "xe máy chạy trên đường phố" trả đúng ảnh xe máy trên phố).
 
+**Xác minh trên GPU Kaggle thật** (notebook `kaggle-c`, T4 ×2):
+
+- Cổng overfit E2 trên GPU: CE **16,0911 → 0,0086** sau 300 bước, khớp với số đo trên CPU
+  ở local (16,09 → 0,0042) — cùng điểm xuất phát, Transformer học đúng.
+- Đường dẫn tự dò đúng: `DATA_ROOT` ra `vicap-data`, `FEAT_ROOTS` ra `vicap-features`,
+  bốn file `clip_b32/*.pooled.npy` đều thấy; số liệu split khớp (`openviic_test` 2.001 ảnh /
+  10.001 câu, `xm3600_test` 3.600 / 7.350).
+- Cờ `label_smoothing = 0` của cổng overfit in ra đúng như thiết kế.
+
+**Phát hiện về nền tảng Kaggle** (không phải lỗi mã, nhưng đã làm hỏng 2 lần chạy):
+
+- Version do `kaggle kernels push` tạo ra **không kế thừa liên kết Secret** của notebook.
+  `get_secret("GITHUB_TOKEN")` trả `HTTP 400` → `ConnectionError`, run chết ở ô đầu dù
+  secret vẫn hiện đã tick trong UI; API cũng không có trường `secrets` nào để sửa. Đã xử
+  lý bằng cách nạp mã từ dataset `vicap-code` (ảnh chụp cây repo tại một commit, kèm
+  `COMMIT.txt`), giữ nguyên đường clone cho người chạy từ UI.
+- Khi tạo dataset, Kaggle **tự giải nén** tarball và **chuyển file dạng bảng sang CSV** nếu
+  thiếu cờ `-t` — cờ này bắt buộc, không thì `data/splits/*.txt` và `artifacts/*.json` hỏng.
+
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 

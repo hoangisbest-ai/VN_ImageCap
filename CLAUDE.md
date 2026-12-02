@@ -41,6 +41,8 @@ Hai điểm quyết định tiến độ cả nhóm: **E4 quyết "decoder tốt
 - **Embedding dùng chung trọng số với lớp output phải khởi tạo std = `d_model^-0.5`.** Mặc định `N(0,1)` của `nn.Embedding` cộng với việc nhân `√d_model` làm logits đầu có std ≈ √512, CE ban đầu ~480 thay vì ~7,6, model gần như không học.
 - **`compute_loss` trả CE đã gồm label smoothing.** Ngưỡng `CE < 0,1` của `scripts/overfit_batch.py` không thể đạt với E2/E4/E5 (`label_smoothing: 0.1` → sàn ≈ 1,08). Chạy cổng overfit cho các config đó thì tạm đặt `label_smoothing: 0`.
 - **Đừng nuốt lỗi trong `src/evaluate.py`.** Bản cũ có `except ImportError` rồi chép câu tham chiếu làm dự đoán, cho CIDEr gần tuyệt đối mà không báo gì. Giờ chỉ còn chế độ không-checkpoint, và nó gắn cờ `"simulated": true` để `make_tables.py` bỏ qua.
+- **Version do `kaggle kernels push` tạo ra không kế thừa liên kết Secret của notebook.** `get_secret("GITHUB_TOKEN")` trả `HTTP 400` rồi `ConnectionError`, run chết ngay ô đầu, dù trong UI secret vẫn hiện đã tick — và API không có trường `secrets` nào để sửa. Vì vậy `notebooks/kaggle_c.ipynb` nạp mã theo hai chế độ: có dataset `vicap-code` thì dùng nó, không có thì mới clone. Chạy từ UI thì clone vẫn hoạt động bình thường.
+- **Kaggle chuyển file dạng bảng sang CSV khi tạo dataset.** Thiếu cờ `-t`/`--keep-tabular` là `data/splits/*.txt` và `artifacts/*.json` bị phá. Kaggle cũng **tự giải nén** tarball, nên `repo.tar.gz` thành thư mục `repo/` chứ không còn là file.
 
 ## Lệnh thường dùng
 
@@ -135,6 +137,7 @@ Toàn bộ GPU chạy trên Kaggle qua `notebooks/kaggle_b.ipynb` — notebook m
 - Đặt `COMMIT` là **commit hash** (khuyên dùng) hoặc tên branch — notebook sẽ clone đúng mốc đó, nên code phải push trước khi chạy.
 - `DATA_ROOT` / `FEAT_ROOTS` / `COCO_IMAGE_DIR` = `None` để tự dò trong `/kaggle/input`.
 - Kaggle Datasets: `vicap-data` (ảnh + annotations), `vicap-features` (resnet50 + clip_b32), `vicap-features-b16`, `vicap-checkpoints`. Thêm encoder thì tạo version mới của dataset từ Notebook Output.
+- **Điều khiển từ xa bằng Kaggle API** (mảng C): `kaggle kernels pull <slug> -p <dir> -m` → sửa → `kernels push -p .` (push là chạy luôn) → `kernels status` → `kernels output`. Luôn `pull` trước khi `push` để khỏi ghi đè phần sửa trên UI. CLI hỏng với đường dẫn tuyệt đối kiểu Windows: `cd` vào thư mục rồi dùng `-p .`. Cách này cần dataset `vicap-code` vì không đọc được Secret — xem mục bẫy ở trên và ô markdown đầu `kaggle_c.ipynb`.
 - `/kaggle/input` chỉ đọc: khi `RESUME`, notebook chép checkpoint sang `/kaggle/working` trước.
 
 ## Lưu ý khi sửa code
