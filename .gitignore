@@ -23,6 +23,7 @@ kaggle.json
 
 # Cấu hình riêng của từng máy
 .claude/settings.local.json
+CLAUDE.md
 .DS_Store
 Thumbs.db
 
