@@ -1,0 +1,15 @@
+name: E2
+seed: 1
+paths:
+  data_root: /kaggle/input/vicap-data
+  feat_root: [/kaggle/input/vicap-features, /kaggle/input/vicap-features-coco]
+  run_root: /kaggle/working/runs
+# RQ1 (bắt buộc): cùng đặc trưng ResNet-50 với E1, chỉ đổi decoder sang Transformer.
+# Sửa siêu tham số ở đây thì sửa lại E4 cho khớp (E4 chỉ khác mỗi encoder).
+data: {train: openviic_train, val: openviic_val, encoder: resnet50}
+tokenizer: artifacts/tok_syllable.json
+model: {type: transformer, d_model: 512, layers: 3, heads: 8, ffn: 2048, dropout: 0.1}
+optim: {name: adamw, lr: 3.0e-4, weight_decay: 0.01, grad_clip: 1.0, schedule: warmup_cosine, warmup_steps: 1500}
+train: {batch_size: 128, max_epochs: 30, patience: 5, label_smoothing: 0.1, amp: true, init_from: null, save_every_steps: 0}
+decode: {max_len: 32}
+wandb: {project: vi-captioning, entity: ___}
