@@ -76,7 +76,8 @@ Mức kiểm chứng:
   và **43,36** (s2, epoch 7), dừng sớm ở epoch 12, ~9 phút mỗi seed.
 - Train đầy đủ E4 (clip_b32 + Transformer), 2 seed song song: CIDEr val **53,56** (s1, epoch 9)
   và **53,33** (s2, epoch 9), dừng sớm ở epoch 14, 10 phút cho cả hai seed.
-- Hai lần train trên là bằng chứng vòng train G7 và early stopping chạy đúng trên GPU thật, và
+- Seed 3 của cả hai (chạy song song, 13 phút): E2 **44,66** (epoch 6), E4 **53,86** (epoch 9).
+- Ba lần train trên là bằng chứng vòng train G7 và early stopping chạy đúng trên GPU thật, và
   là cơ sở để chốt "decoder tốt nhất" — phân tích ở `docs/chon_decoder.md`.
 
 **Phát hiện về nền tảng Kaggle** (không phải lỗi mã, nhưng đã làm hỏng 2 lần chạy):
