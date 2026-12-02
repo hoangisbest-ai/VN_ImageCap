@@ -1,0 +1,78 @@
+# Nhật ký sử dụng AI
+
+Theo quy định trong `plan/PLAN.md`: mọi lần dùng công cụ AI sinh mã hoặc sinh văn bản
+đều ghi lại ở đây, và tóm tắt vào mục "Khai báo dùng AI" của báo cáo cuối.
+
+Quy ước mỗi mục: **ngày · người · công cụ · việc · mức kiểm chứng**.
+Mức kiểm chứng:
+
+- **A** — đã chạy test tự động và/hoặc đối chiếu số liệu, người viết đọc lại toàn bộ mã.
+- **B** — người viết đọc lại toàn bộ mã nhưng chưa có test tự động.
+- **C** — chỉ dùng để tham khảo ý tưởng, mã cuối cùng do người viết tự gõ.
+
+---
+
+## Mảng C — Transformer, giải mã, tìm ảnh
+
+### 2026-12-02 · Claude Code (Opus 4.6) · mức A
+
+| Tệp | Nội dung AI sinh | Người kiểm chứng thế nào |
+|---|---|---|
+| `src/decoding/search.py` | Greedy và beam search theo G6 | 10 test trong `tests/test_decoding.py`; đối chiếu từng token với `greedy_fallback` có sẵn của mảng B; kiểm tra chạy batch cho kết quả giống hệt chạy từng ảnh lẻ |
+| `tests/test_decoding.py` | Toàn bộ | Gồm đủ 3 test bắt buộc ở `HUONG_DAN_C` mục 5; thêm một decoder giả bẫy greedy để chứng minh beam tìm được chuỗi tổng log-prob cao hơn |
+| `src/models/transformer_decoder.py` | Transformer decoder tự viết (multi-head attention, mask, positional encoding, pre-LN) | 10 test trong `tests/test_transformer.py`; chạy cổng overfit: CE giảm 16,9 → 0,0009 sau 300 bước |
+| `tests/test_transformer.py` | Toàn bộ | Gồm đủ 3 test bắt buộc; thêm test chứng minh đổi nội dung ô pad không đổi logits ở vị trí thật (so khớp tuyệt đối) |
+| `configs/E2.yaml`, `E4.yaml`, `E5.yaml` | Toàn bộ | Chép đúng siêu tham số `HUONG_DAN_C` ngày 3 đã chốt |
+| `src/models/retrieval.py` | R1 zero-shot và hàm InfoNCE | 9 test trong `tests/test_infonce.py`; đã nạp OpenCLIP thật (`xlm-roberta-base-ViT-B-32`) ở local và mã hóa câu tiếng Việt ra `[n, 512]` chuẩn L2 |
+| `src/train_retrieval.py`, `configs/R2.yaml` | Vòng train LiT cho R2 | 8 test trong `tests/test_train_retrieval.py`; đã chạy `split_text_parameters` trên model thật: XLM-R 12 lớp, khóa 6 lớp đầu + embedding, mở 96 tensor encoder + 2 tensor chiếu. **Vòng train đầy đủ chưa chạy (không có GPU ở local), sẽ xác minh trên Kaggle** |
+| `notebooks/kaggle_c.ipynb` | Notebook chạy E2/E4/E5 và R1–R3 trên Kaggle | Kiểm cú pháp mọi ô code; tái dùng cách clone bằng token của `kaggle_b.ipynb` |
+| `scripts/retrieval_r3.py` | R3 Jina CLIP v2 zero-shot | `--help` chạy được; **chưa chạy thật, sẽ xác minh trên Kaggle** |
+| `scripts/retrieval_analysis.py` | Phân tích RQ5: R@1 theo độ dài, 20 lỗi top-1 | 6 test trong `tests/test_retrieval_analysis.py` cho phần tính toán |
+| `app/demo.py` (phần backend) | Hai tab sinh chú thích và tìm ảnh | 7 test trong `tests/test_demo_backend.py`, encoder ảnh và CLIP được thay bằng hàm giả |
+| `scripts/make_tables.py` | Toàn bộ | Chạy thử với kết quả giả: gộp đúng nhiều seed thành trung bình ± độ lệch chuẩn, bỏ đúng file có cờ `simulated` |
+| `CLAUDE.md` | Toàn bộ | Tài liệu hướng dẫn nội bộ cho công cụ AI, không phải mã chạy |
+
+**Sửa lỗi do AI phát hiện trong mã có sẵn** (đã báo lại cho mảng A và B):
+
+- `src/evaluate.py` sai 5 chỗ nên chưa từng chạy được với run thật: đường dẫn module
+  `CaptionDataset` sai, thiếu `collate_fn`, đọc `tokenizer` như dict trong khi config ghi
+  chuỗi, lấy `max_len` sai cấp, và `except ImportError` nuốt lỗi rồi chép câu tham chiếu
+  làm dự đoán (cho điểm gần tuyệt đối mà không ai biết). Đã sửa, thêm
+  `tests/test_evaluate.py` chạy đầu-cuối.
+- `scripts/overfit_batch.py` đặt ngưỡng `CE < 0,1`, nhưng `compute_loss` trả CE **đã
+  gồm label smoothing**. Với `label_smoothing = 0,1` và từ điển 1.918 token, CE có
+  smoothing không xuống dưới ~1,08, mà CE không smoothing cũng chỉ tới `-log(1-ε)` =
+  0,105 — cả hai đều trượt ngưỡng dù mô hình bình thường. Đã sửa: cổng overfit luôn
+  chạy với `label_smoothing = 0` và in rõ là nó bỏ qua giá trị trong config.
+- `src/train_retrieval.py` của chính mình: trọng số OpenCLIP pretrained mang sẵn
+  `logit_scale = ln(100)`, đúng bằng trần clamp, nên temperature sẽ không học được hai
+  chiều. Phát hiện khi nạp model thật. Đã sửa: khởi tạo lại ở `log(1/0,07)` đúng như
+  `HUONG_DAN_C` yêu cầu.
+- `requirements.txt` thiếu `transformers`. Không chỉ R3 cần: encoder `clip_b32`
+  (`xlm-roberta-base-ViT-B-32`) dùng `HFTextEncoder` nên `extract_features.py`, R1 và R2
+  đều cần. Trước giờ không lộ ra vì Kaggle cài sẵn `transformers`.
+
+**Xác minh trên dữ liệu Kaggle thật** (giải nén về local, CPU):
+
+- `src/evaluate.py` chạy đầu-cuối với checkpoint `E3_s1` thật của mảng B trên
+  `openviic_test`: CIDEr **50,91** (greedy), khớp với `best_val_cider` = 50,32 ghi trong
+  checkpoint — bằng chứng đường ống chấm điểm đúng, không còn chép câu tham chiếu.
+- Beam search trên mô hình thật: beam3 cho BLEU-4 **31,27** / CIDEr **51,43**, cao hơn
+  greedy (29,76 / 50,91); beam5 tụt xuống 30,52 / 49,53.
+- Cổng overfit E2 (Transformer) trên đặc trưng `resnet50` thật: CE 16,09 → **0,0042**.
+- R1 zero-shot thật: `openviic_test` mean R@K **51,27**; `xm3600_test` mean **79,67**.
+- Demo chạy thật với checkpoint E3 và 13.300 ảnh OpenViIC: cả hai tab đều trả kết quả
+  hợp lý (truy vấn "xe máy chạy trên đường phố" trả đúng ảnh xe máy trên phố).
+
+**Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
+thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
+
+---
+
+## Mảng A — Dữ liệu, đánh giá, demo
+
+*(người phụ trách tự điền)*
+
+## Mảng B — Đặc trưng ảnh, LSTM, COCO-vi
+
+*(người phụ trách tự điền)*

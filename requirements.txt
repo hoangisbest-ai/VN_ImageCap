@@ -4,6 +4,9 @@ torchvision>=0.15.0
 pillow>=9.5.0
 matplotlib>=3.7.0
 open_clip_torch>=2.24.0
+# Bắt buộc: encoder clip_b32 (xlm-roberta-base-ViT-B-32) dùng HFTextEncoder của open_clip,
+# nên cả extract_features, R1, R2 đều cần. R3 (Jina CLIP v2) cũng dùng. Kaggle cài sẵn.
+transformers>=4.40.0
 pytest>=8.0.0
 numpy>=1.24.0
 tqdm>=4.65.0

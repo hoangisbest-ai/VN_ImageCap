@@ -1,13 +1,30 @@
 # Dữ liệu thô, ảnh và chú thích lớn (tuân thủ quy định không commit data nặng lên repo)
 test/
+vicap/
 vicap-data/
 SSCD/
+plan/
 data/raw/
 data/images/
 data/annotations/
 cache/
 runs/
 checkpoints/
+
+# Log cục bộ của W&B khi chạy ngoài thư mục run
+wandb/
+
+# Hình sinh lại được từ script (plot_attention); bảng .md thì giữ để báo cáo build được
+report/figures/
+
+# Khóa API Kaggle: không bao giờ commit
+kaggle.json
+.kaggle/
+
+# Cấu hình riêng của từng máy
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
 
 # Trọng số và file nén lớn
 *.zip
@@ -17,6 +34,8 @@ checkpoints/
 *.pt
 *.pth
 *.bin
+*.npy
+*.npz
 
 # Python & môi trường ảo
 __pycache__/
