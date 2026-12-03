@@ -26,10 +26,12 @@ Chạy song song trên T4 ×2 của notebook `kaggle-c`.
 Seed 1 và 2 của E1/E3 đọc từ `best_val_cider` trong checkpoint của mảng B
 (`vicap-checkpoints`); các run còn lại đọc từ `log.jsonl`.
 
-**Số này tái lập được.** E2 và E4 được chạy lại lần hai ở một session Kaggle khác, cách lần đầu
-nhiều ngày, trên GPU khác: cả sáu run cho CIDEr val **trùng đến hai chữ số thập phân**
-(44,31 / 43,36 / 44,66 và 53,56 / 53,33 / 53,86). Việc cố định seed trong `src/train.py` hoạt
-động đúng, nên các chênh lệch dưới đây không phải nhiễu chạy lại.
+**Số này tái lập được, đã kiểm hai lần.** E2 và E4 được chạy lại ở một session Kaggle khác,
+cách lần đầu nhiều ngày, trên GPU khác: cả sáu run cho CIDEr val **trùng đến hai chữ số thập
+phân**. Sau đó 9 run (E1 s3 · E2 s1–3 · E3 s3 · E4 s2–3 · E5 s1–2) còn được train lại lần nữa
+để chấm ở α = 0,8, và **cả 9 đều khớp val CIDEr cũ đến hai chữ số**. Việc cố định seed trong
+`src/train.py` hoạt động đúng, nên các chênh lệch ở đây không phải nhiễu chạy lại, và số α = 0,8
+là của đúng những mô hình đã cho số α = 0.
 
 ## Vì sao không chỉ đọc "Transformer thắng"
 
@@ -58,37 +60,41 @@ mức encoder yếu, và như mục dưới cho thấy, chỉ đúng ở in-doma
 
 ## Số test nói thêm một điều val không thấy
 
-Đến nay cả năm thí nghiệm đều có **3 seed trên cả 4 tập test** (beam3, α = 0,0). Kết luận
-"Transformer" không đổi, nhưng chênh lệch của decoder **không đồng nhất giữa các tập**:
+Cả năm thí nghiệm đều có **3 seed trên cả 4 tập test**, beam3, **α = 0,8** (chốt trên val, xem
+[chon_alpha.md](chon_alpha.md)). Kết luận "Transformer" không đổi, nhưng chênh lệch của decoder
+**không đồng nhất giữa các tập**:
 
 | Đổi decoder LSTM → Transformer | `openviic` (in-domain) | `ktvic` | `uitviic` | `xm3600` |
 |---|---|---|---|---|
-| trên `resnet50` (E2 − E1) | **−1,29** (−3,4σ) | +4,95 (+0,6σ) | **+5,27** (+2,8σ) | **+1,72** (+1,9σ) |
-| trên `clip_b32` (E4 − E3) | **+2,03** (+4,2σ) | +3,04 (+1,0σ) | **+6,86** (+5,2σ) | **+3,22** (+4,7σ) |
+| trên `resnet50` (E2 − E1) | −1,03 (−1,1σ) | +0,77 (+0,1σ) | **+4,03** (+2,3σ) | **+1,63** (+2,3σ) |
+| trên `clip_b32` (E4 − E3) | **+3,03** (+5,9σ) | +2,84 (+1,0σ) | **+6,62** (+6,8σ) | **+3,24** (+5,8σ) |
 
-(σ = độ lệch chuẩn seed lớn nhất của hai bên; |x| < 1 nghĩa là nằm trong nhiễu seed.)
-
-> **Bảng này là số ở α = 0.** α đã được chốt lại là 0,8 và toàn bộ số test đang được chấm lại.
-> Ở cột `openviic` (in-domain), chênh lệch dưới đây là **chặn dưới**: α = 0,8 có lợi cho
-> Transformer hơn nên khoảng cách sẽ rộng ra ~0,78. Ở các cột khác thì hiệu ứng đổi dấu theo
-> độ dài câu của từng tập, không theo decoder — xem [chon_alpha.md](chon_alpha.md).
+(σ = độ lệch chuẩn seed lớn nhất của hai bên; |x| < 1 nghĩa là nằm trong nhiễu seed. Số tuyệt
+đối của từng thí nghiệm nằm ở `report/tables/results.md`.)
 
 Hai điều đọc được:
 
-**1. Trên `resnet50`, decoder không phải vô ích — nó đổi chỗ sinh lời.** Transformer *kém hơn*
-1,29 trên tập test in-domain (ngoài nhiễu), nhưng *hơn* trên hai tập ngoài miền đủ lớn để tin
-(`uitviic` +5,27, `xm3600` +1,72). Val cho +0,00 vì val cũng là in-domain, và vì early stopping
-chọn epoch theo chính val nên số val của mô hình nhiều tham số hơn được lợi hơn. Nói chính xác
-thì RQ1 là: **không có lợi ích in-domain, nhưng có lợi ích khi lệch miền.** Đây là phát biểu
-mạnh hơn và đúng hơn so với "kiến trúc decoder không quan trọng".
+**1. Trên `resnet50`, decoder không phải vô ích — nó đổi chỗ sinh lời.** In-domain thì **hòa**:
+−1,03 với σ = 0,89 là −1,1σ, tức nằm trong nhiễu seed, đúng như val đã cho +0,00. Nhưng *ngoài*
+miền thì Transformer hơn một cách nhất quán, trên cả hai tập đủ lớn để tin: `uitviic` +4,03 và
+`xm3600` +1,63, cả hai đều +2,3σ. Nói chính xác thì RQ1 là: **không có khác biệt in-domain,
+nhưng có lợi ích khi lệch miền.** Đây là phát biểu mạnh hơn và đúng hơn so với "kiến trúc
+decoder không quan trọng".
 
-**2. Lợi ích của Transformer lớn nhất ở `uitviic` trong *cả hai* trường hợp encoder** (+5,27 và
-+6,86) — chính là tập lệch miền về nội dung và có điểm tuyệt đối thấp nhất. Cùng chiều với kết
+**2. Lợi ích của Transformer lớn nhất ở `uitviic` trong *cả hai* trường hợp encoder** (+4,03 và
++6,62) — chính là tập lệch miền về nội dung và có điểm tuyệt đối thấp nhất. Cùng chiều với kết
 luận ở phần trên: Transformer phát huy khi bài toán khó hơn, không phải khi nó dễ.
 
-Đọc hai dòng này cùng nhau thì bức tranh nhất quán: trên `clip_b32`, Transformer thắng ở **mọi**
-tập (3 trong 4 ngoài nhiễu rõ rệt); trên `resnet50` nó chỉ thắng ngoài miền. Encoder mạnh làm
-lợi ích của decoder hiện ra ở mọi nơi.
+Đọc hai dòng cùng nhau thì bức tranh nhất quán: trên `clip_b32`, Transformer thắng ở **mọi** tập
+(3 trong 4 ngoài nhiễu rõ rệt); trên `resnet50` nó chỉ thắng ngoài miền. Encoder mạnh làm lợi
+ích của decoder hiện ra ở mọi nơi.
+
+**Lưu ý về việc đọc lại bản nháp cũ.** Bảng này từng được tính ở α = 0, và lúc đó ô in-domain
+của dòng `resnet50` là −1,29 ở −3,4σ, tức *trông như* Transformer thực sự kém hơn in-domain.
+Chuyển sang α = 0,8 — giá trị đã chốt đúng giao thức — thì ô đó thành −1,03 ở −1,1σ, tức hòa.
+Kết luận đúng là "hòa in-domain", và con số ở α = 0 là hệ quả của một cấu hình giải mã chưa
+tinh chỉnh, không phải của mô hình.
+
 
 **Đừng đọc σ như p-value.** σ ước lượng từ 3 seed là rất thiếu chắc chắn, và bảng trên có 8 phép
 so sánh nên vài ô sẽ trông "ngoài nhiễu" chỉ do ngẫu nhiên. Cột `ktvic` tự nó là lời cảnh báo:

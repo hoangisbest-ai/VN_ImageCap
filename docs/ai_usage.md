@@ -177,6 +177,36 @@ Mức kiểm chứng:
 - `make_tables.py` in α của bảng, và báo động nếu các dòng không cùng một α — cần thiết vì tên
   file kết quả không chứa α (hợp đồng G8) nên chuyện trộn α hoàn toàn vô hình.
 
+**Lần chạy thứ 10 — số cuối ở α = 0,8:**
+
+- Train lại 9 run đã mất checkpoint rồi chấm 4 tập test ở α = 0,8; **cả 9 khớp CIDEr val cũ đến
+  hai chữ số**, nên số mới là của đúng những mô hình đã cho số cũ. 6 run còn giữ được checkpoint
+  thì chấm trên CPU local, không tốn GPU.
+- **RQ1 đổi phát biểu khi sang α đã tinh chỉnh.** Ở α = 0, ô in-domain là −1,29 (−3,4σ), trông
+  như Transformer thực sự kém hơn. Ở α = 0,8 nó là −1,03 (−1,1σ), tức **hòa** — khớp với val
+  (+0,00). Phát biểu cuối: không khác biệt in-domain, nhưng Transformer hơn ngoài miền một cách
+  nhất quán (`uitviic` +4,03 và `xm3600` +1,63, cả hai +2,3σ).
+- RQ2 không đổi và mạnh hơn: E4 − E3 = +3,03 (+5,9σ), E5 − E4 = +4,61 (+6,5σ) trên in-domain.
+
+**RQ5 — chi tiết ở `docs/rq5_tim_anh.md`:**
+
+- R2 hơn R1 ở **cả hai** tập trên cả ba mức R@K của chiều chữ → ảnh (`openviic` +3,51 ·
+  `xm3600` +4,53 ở R@1), đổi lại chiều ảnh → chữ kém đi ~2 điểm R@1.
+- **Lỗi tiêu chí chọn checkpoint đảo ngược kết luận.** Với tiêu chí cũ (`mean` cả hai chiều),
+  R2 cho `xm3600` mean 75,85 — *thấp hơn* R1 (79,67), và kết luận là "tinh chỉnh làm mất khả
+  năng tổng quát hóa". Với tiêu chí đúng (`t2i`), cùng lần train đó cho **81,31**, *cao hơn* R1.
+  Cùng một dữ liệu, hai kết luận trái ngược, chỉ khác epoch được chọn.
+- R@1 **phẳng theo độ dài truy vấn** (28,6 / 28,1 / 29,0) — câu dài hơn không giúp tìm đúng hơn.
+- **R3 vẫn chưa có kết quả hợp lệ.** Lần đầu chết vì `clip_loss` (đã vá, vá chạy đúng); lần hai
+  nạp được model nhưng cho R@1 = 0,03 % trên 3.600 ảnh, đúng mức ngẫu nhiên, **không exception
+  nào** — script vẫn ghi file và `make_tables.py` đưa luôn vào bảng. Đã thêm cổng kiểm
+  `kiem_embedding` (in chẩn đoán rồi chặn, kèm ngưỡng 5 lần mức ngẫu nhiên) nên số rác không bao
+  giờ được ghi ra như kết quả nữa. Nguyên nhân chưa xác định; đã loại trừ thứ tự đầu ra, chuẩn
+  hóa, hình dạng và định hướng ma trận bằng cách đọc mã remote.
+- Cũng sửa: R3 tìm ảnh theo `file_name` của annotations (chuẩn G1) thay vì tự dò đuôi chữ
+  thường — `openviic_test` có 1 ảnh đuôi `.JPG` nên bản cũ chạy được trên Windows mà chết trên
+  Linux của Kaggle.
+
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 

@@ -61,17 +61,76 @@ def va_clip_loss():
 IMG_EXT = (".jpg", ".jpeg", ".png")
 
 
-def find_images(image_dir: Path, image_ids):
-    """Trả (đường dẫn theo đúng thứ tự image_ids, danh sách id thiếu file)."""
+def find_images(image_dir: Path, image_ids, ten_file=None):
+    """Trả (đường dẫn theo đúng thứ tự image_ids, danh sách id thiếu file).
+
+    Ưu tiên `file_name` trong annotations — đó là nguồn chuẩn theo hợp đồng G1 và là cách
+    duy nhất đúng với mọi đuôi file. Chỉ khi thiếu `file_name` mới dò đuôi, và lúc đó phải
+    dò **cả chữ hoa chữ thường**: `openviic_test` có 1 ảnh đuôi `.JPG`, nên bản cũ chỉ dò
+    chữ thường tìm thấy nó trên Windows (không phân biệt hoa thường) nhưng **không** tìm
+    thấy trên Linux của Kaggle, làm cả lần chạy R3 trên split đó chết.
+    """
+    ten_file = ten_file or {}
     paths, missing = [], []
     for image_id in image_ids:
-        hit = next((image_dir / f"{image_id}{e}" for e in IMG_EXT
-                    if (image_dir / f"{image_id}{e}").exists()), None)
+        hit = None
+        ten = ten_file.get(str(image_id))
+        if ten and (image_dir / ten).exists():
+            hit = image_dir / ten
+        else:
+            for e in IMG_EXT:
+                for ext in (e, e.upper()):
+                    if (image_dir / f"{image_id}{ext}").exists():
+                        hit = image_dir / f"{image_id}{ext}"
+                        break
+                if hit:
+                    break
         if hit is None:
             missing.append(image_id)
         else:
             paths.append(str(hit))
     return paths, missing
+
+
+def kiem_embedding(image_emb, text_emb, txt2img, n_images):
+    """Chặn việc ghi ra số rác như thể nó là kết quả.
+
+    Lần chạy thứ 10 cho R@1 = 0,03 % trên 3.600 ảnh — đúng bằng mức ngẫu nhiên (1/3600).
+    Model nạp xong, không báo lỗi gì, và script vẫn ghi file kết quả; `make_tables.py` đưa
+    luôn con số đó vào bảng RQ5. Đây đúng là cái bẫy "nuốt lỗi" mà CLAUDE.md cảnh báo, chỉ
+    ở dạng khác: không có exception nào, chỉ có số vô nghĩa.
+
+    In chẩn đoán trước, rồi mới chặn, để lần chạy sau tự nói ra nguyên nhân.
+    """
+    import torch as _t
+
+    if image_emb.shape[1] != text_emb.shape[1]:
+        raise SystemExit(f"Hai tháp ra số chiều khác nhau ({image_emb.shape[1]} và "
+                         f"{text_emb.shape[1]}), không so được")
+    sim = text_emb @ image_emb.T
+    ngau_nhien = 100.0 / n_images
+    cos_anh = (image_emb @ image_emb.T)
+    cos_cau = (text_emb @ text_emb.T)
+    n = cos_anh.size(0)
+    ngoai_cheo_anh = (cos_anh.sum() - cos_anh.diag().sum()) / max(n * (n - 1), 1)
+    m = cos_cau.size(0)
+    ngoai_cheo_cau = (cos_cau.sum() - cos_cau.diag().sum()) / max(m * (m - 1), 1)
+    khop = _t.tensor([sim[i, txt2img[i]] for i in range(len(txt2img))]).mean()
+
+    print("--- chẩn đoán embedding ---")
+    print(f"  shape: ảnh {tuple(image_emb.shape)}, câu {tuple(text_emb.shape)}")
+    print(f"  độ lệch chuẩn theo chiều: ảnh {image_emb.std(0).mean():.4f}, "
+          f"câu {text_emb.std(0).mean():.4f}")
+    print(f"  cos trung bình giữa các ảnh khác nhau: {ngoai_cheo_anh:.4f} "
+          f"(≈1 nghĩa là mọi ảnh ra cùng một embedding)")
+    print(f"  cos trung bình giữa các câu khác nhau: {ngoai_cheo_cau:.4f}")
+    print(f"  cos cặp ĐÚNG {khop:.4f}  vs  cặp bất kỳ {sim.mean():.4f}")
+
+    if ngoai_cheo_anh > 0.99 or ngoai_cheo_cau > 0.99:
+        raise SystemExit("Embedding gần như giống nhau hết — model không mã hóa được đầu vào")
+    if khop <= sim.mean():
+        raise SystemExit("Cặp đúng không giống nhau hơn cặp bất kỳ — embedding vô nghĩa")
+    return sim, ngau_nhien
 
 
 @torch.no_grad()
@@ -100,8 +159,12 @@ def main():
     data_root = Path(args.data_root)
     image_dir = Path(args.image_dir) if args.image_dir else data_root / "images" / dataset
 
-    image_ids, captions, txt2img = load_split(data_root / "annotations" / f"{args.split}.json")
-    paths, missing = find_images(image_dir, image_ids)
+    ann_file = data_root / "annotations" / f"{args.split}.json"
+    image_ids, captions, txt2img = load_split(ann_file)
+    ten_file = {str(im["id"]): im["file_name"]
+                for im in json.loads(ann_file.read_text(encoding="utf-8"))["images"]
+                if im.get("file_name")}
+    paths, missing = find_images(image_dir, image_ids, ten_file)
     if missing:
         raise FileNotFoundError(f"Thiếu {len(missing)} ảnh trong {image_dir}, ví dụ {missing[:3]}")
     print(f"{args.split}: {len(paths)} ảnh, {len(captions)} câu")
@@ -114,7 +177,13 @@ def main():
 
     image_emb = encode_in_batches(model.encode_image, paths, args.batch_size, "ảnh")
     text_emb = encode_in_batches(model.encode_text, captions, args.batch_size * 8, "câu")
-    metrics = retrieval_metrics((text_emb @ image_emb.T).numpy(), np.asarray(txt2img))
+    sim, ngau_nhien = kiem_embedding(image_emb, text_emb, txt2img, len(paths))
+    metrics = retrieval_metrics(sim.numpy(), np.asarray(txt2img))
+    if metrics["t2i_r1"] < 5 * ngau_nhien:
+        raise SystemExit(
+            f"t2i_R@1 = {metrics['t2i_r1']:.3f} %, mức ngẫu nhiên là {ngau_nhien:.3f} % "
+            f"({len(paths)} ảnh) — kết quả này là hỏng, không ghi ra file. "
+            "Xem phần chẩn đoán ở trên.")
 
     out_file = Path(args.out or f"runs/R3/results/{args.split}.json")
     out_file.parent.mkdir(parents=True, exist_ok=True)
