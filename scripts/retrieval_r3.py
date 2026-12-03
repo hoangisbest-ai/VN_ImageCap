@@ -16,6 +16,14 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from PIL import ImageFile
+
+# Mã remote của Jina tự gọi `Image.open(img).convert("RGB")`, nên nếu PIL từ chối ảnh thì cả
+# lần chạy chết — không vá được từ phía ta ngoài cờ toàn cục này. `openviic_test` có 3 ảnh là
+# JPEG bị cắt cụt 1–155 byte cuối (xem docs/rq5_tim_anh.md); cờ này cho PIL giải mã phần đã có
+# thay vì raise. Hai ảnh phục hồi trọn vẹn, hai ảnh mất ~33 % phía dưới — vẫn hơn hẳn việc
+# hỏng cả lần chạy, và 3/2001 ảnh thì không đủ xê dịch R@K.
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 if hasattr(sys.stdout, "reconfigure"):
