@@ -106,16 +106,25 @@ Mức kiểm chứng:
   **174 phút** hàng chờ để phát hiện, vì nó chỉ lộ ra khi run thật sự được cấp máy. Kiểm trước
   khi push bằng `tar -tzf repo.tar.gz | awk -F/ '{print $1}' | sort -u` (phải thấy `src`,
   `scripts`), và sau khi push bằng `kaggle datasets files <slug>` (phải thấy `repo/src/...`).
-- **Nâng cấp thư viện phía Kaggle đổi dtype mặc định, và nó thất bại thành NaN chứ không thành
-  lỗi.** transformers 5.x đổi mặc định của `from_pretrained` từ fp32 sang `dtype="auto"`, tức
-  **lấy luôn `torch_dtype` ghi trong config của model**. Config của jina-clip-v2 ghi `bfloat16`,
-  còn GPU T4 của Kaggle (Turing, sm_75) không có bfloat16 phần cứng → tháp ảnh EVA02 ra toàn NaN
-  trong khi tháp văn bản vẫn sống. `argsort` trên NaN không raise, nên R@1 rơi đúng mức ngẫu
-  nhiên và trông như một kết quả thật. Bài học chung: khi dùng `trust_remote_code` trên hạ tầng
-  mình không kiểm soát phiên bản, **ghi rõ `dtype=`** thay vì nhận mặc định, và **kiểm
-  `np.isfinite` ngay lô đầu tiên** — cổng kiểm cuối pipeline bắt đúng lỗi này nhưng tốn 116 phút
-  mới nói được điều mà lô 32 ảnh đầu đã biết. Thêm nữa, v5 đổi tên `torch_dtype` → `dtype`, nên
-  tham số sai tên bị bỏ qua **im lặng**; `.float()` sau khi nạp là lưới an toàn rẻ.
+- **Một giả thuyết hợp lý, từng mắt kiểm chứng được, vẫn có thể không phải nguyên nhân.** Tháp
+  ảnh của jina-clip-v2 ra toàn NaN trong khi tháp văn bản vẫn sống. Giả thuyết: config của model
+  ghi `torch_dtype: bfloat16`; transformers 5.x đổi mặc định của `from_pretrained` từ fp32 sang
+  `dtype="auto"` nên lấy luôn dtype đó; T4 của Kaggle (sm_75) không có bf16 phần cứng. Cả ba mắt
+  **đều đúng** và khớp triệu chứng — nhưng ép `dtype=torch.float32` rồi NaN **vẫn y nguyên**.
+  Chỗ sai nằm ở bước "ba mắt đều đúng nên kết luận đúng": chưa ai đo xem bỏ mắt thứ ba thì NaN
+  có mất không. Cách làm đúng là **dò nơi NaN được sinh** (forward hook mọi submodule, tìm module
+  đầu tiên có đầu ra NaN mà đầu vào còn hữu hạn) và **đối chứng CPU–GPU cùng trọng số**, chứ
+  không phải suy luận thêm một vòng. Đã đóng vào `retrieval_r3.py --chan-doan`.
+- **Để chẩn đoán được rẻ thì phải chặn sớm, không phải chặn đúng.** Cổng `kiem_embedding` ở cuối
+  pipeline bắt đúng lỗi NaN này, nhưng chỉ sau khi đã mã hóa 5.601 ảnh và 17.351 câu: **116
+  phút** cho một kết luận mà lô 32 ảnh đầu đã biết ở giây thứ ba. Thêm `np.isfinite` ngay trong
+  vòng lặp lô là đủ hạ xuống **6 phút**, và nhờ vậy giả thuyết dtype bị bác bỏ bằng một dòng log
+  thay vì một vòng suy luận nữa. Trên hạ tầng mà hàng chờ áp đảo, giá của một vòng lặp quyết
+  định được bao nhiêu giả thuyết dám thử.
+- Vẫn nên **ghi rõ `dtype=`** khi dùng `trust_remote_code` trên hạ tầng không kiểm soát được
+  phiên bản (đây là bug tiềm ẩn thật, dù không phải nguyên nhân NaN). Lưu ý v5 đổi tên
+  `torch_dtype` → `dtype`, nên tham số sai tên bị bỏ qua **im lặng**; `.float()` sau khi nạp là
+  lưới an toàn rẻ.
 - **Hàng chờ GPU áp đảo thời gian tính toán.** Run E4 mất 155 phút tính từ lúc push, nhưng
   mốc thời gian trong log kernel cho thấy nó chỉ chạy **10 phút** — 145 phút còn lại là xếp
   hàng. Nên dồn tối đa việc vào mỗi lần push thay vì push nhiều lần ngắn. Hiện `jobs` trong

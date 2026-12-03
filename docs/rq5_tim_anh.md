@@ -104,10 +104,10 @@ test** đúng theo cách Jina mở ảnh: `openviic_test` có đúng 3 ảnh c�
 `00000001010`, `00000005095` — cùng 3 ảnh cho đặc trưng vector 0 ở G2), cả 3 cứu được bằng cờ
 trên; `xm3600_test` sạch hoàn toàn, 3.600/3.600 ảnh mở được. Không còn ảnh nào chặn đường.
 
-## Vì sao embedding vô nghĩa: nạp bfloat16 trên GPU không có bfloat16
+## Tháp ảnh ra NaN — đã khoanh được vùng, chưa tìm ra nguyên nhân
 
-Lần chạy v13 đi hết cả hai tập (ảnh cắt cụt và đuôi `.JPG` đã vá xong) và cổng `kiem_embedding`
-in ra câu trả lời:
+Lần chạy v13 đi hết cả hai tập (ảnh cắt cụt và đuôi `.JPG` đã vá xong) và cổng
+`kiem_embedding` khoanh được vùng lỗi:
 
 | | `xm3600_test` | `openviic_test` |
 |---|---|---|
@@ -115,40 +115,58 @@ in ra câu trả lời:
 | độ lệch chuẩn theo chiều — câu | 0,0224 | 0,0212 |
 | cos trung bình giữa các câu khác nhau | 0,2724 | 0,3536 |
 
-Tháp văn bản hoàn toàn bình thường, **tháp ảnh ra NaN sạch**. Chuỗi nguyên nhân gồm ba mắt, mỗi
-mắt tự nó vô hại:
+**Tháp văn bản khỏe hoàn toàn, tháp ảnh ra NaN sạch.** Và vì NaN *không phải* exception,
+`argsort` vẫn chạy, vẫn trả về một thứ tự nào đó, nên `t2i R@1` rơi đúng mức ngẫu nhiên và
+trông y như một kết quả thật. Đây là bẫy "nuốt lỗi" mà `CLAUDE.md` cảnh báo, ở dạng nguy hiểm
+nhất: không lỗi nào được nêu, chỉ có số vô nghĩa đã được định dạng sẵn thành kết quả.
+
+### Một giả thuyết hợp lý đã bị bác bỏ
+
+Có một chuỗi ba mắt trông rất thuyết phục, và cả ba mắt đều là **sự thật kiểm chứng được**:
 
 1. `config.json` của jina-clip-v2 ghi `torch_dtype: "bfloat16"`.
-2. **transformers 5.x đổi mặc định** của `from_pretrained` từ fp32 sang `dtype="auto"`, tức lấy
-   luôn dtype ghi trong config. Bản 4.x luôn nạp fp32, nên lỗi chỉ xuất hiện sau khi Kaggle nâng
-   lên 5.20.2 — mã không đổi một dòng nào.
+2. transformers 5.x đổi mặc định của `from_pretrained` từ fp32 sang `dtype="auto"`, tức lấy
+   luôn dtype ghi trong config. Bản 4.x luôn nạp fp32, nên hành vi đổi mà mã không đổi dòng nào.
 3. GPU Kaggle là **T4 (Turing, sm_75), không có bfloat16 phần cứng**.
 
-Tháp ảnh EVA02 sâu hơn nên tràn số trước; tháp văn bản XLM-RoBERTa chịu được. Và vì NaN **không
-phải** exception, `argsort` vẫn chạy và vẫn trả về một thứ tự nào đó, nên R@1 = mức ngẫu nhiên
-trông y như một kết quả thật. Đây đúng là bẫy "nuốt lỗi" mà `CLAUDE.md` cảnh báo, ở dạng nguy
-hiểm nhất: không có lỗi nào được nêu, chỉ có số vô nghĩa đã được định dạng sẵn thành kết quả.
+Nhưng chuỗi đó **không phải nguyên nhân**. Run v14 ép `dtype=torch.float32`, log in ra
+`dtype=torch.float32 · bf16 phần cứng: False`, và tháp ảnh **vẫn NaN 16384/16384 phần tử ngay
+lô đầu**. Vẫn giữ fp32 vì nó đúng về nguyên tắc (trọng số checkpoint là fp16, config đòi bf16,
+phần cứng không có bf16), nhưng không được ghi nó như một bản vá.
 
-Đã vá ba chỗ:
+Bài học rút ra đáng hơn bản thân giả thuyết: **một cơ chế hợp lý, kiểm chứng được từng mắt, và
+trùng khớp với triệu chứng vẫn có thể không phải nguyên nhân.** Chỗ sai là ở bước suy luận
+"ba mắt đều đúng nên kết luận đúng" — chưa ai đo xem bỏ mắt thứ ba đi thì NaN có mất không.
 
-- **Ghi rõ `dtype=torch.float32`** khi gọi `from_pretrained`, kèm `.float()` làm lưới an toàn —
-  transformers 5.x đổi tên tham số `torch_dtype` → `dtype`, nên tham số sai tên bị **bỏ qua im
-  lặng** chứ không báo lỗi. Trọng số trong checkpoint lưu dạng fp16 (999/999 tensor là `F16`) nên
-  mở ra fp32 không mất mát gì. Chọn fp32 chứ không fp16 vì EVA02 vốn tràn số ở fp16 — đó đúng là
-  lý do Jina phát hành model ở bf16.
+### Các giả thuyết khác đã loại trừ
+
+Loại trừ bằng cách đọc mã remote của Jina: thứ tự đầu ra (Jina sắp lại theo độ dài rồi đảo
+ngược, phần đảo ngược đúng), chuẩn hóa L2 (bật sẵn), hình dạng trả về, và định hướng ma trận
+`sim[câu, ảnh]` (giống hệt R1 đang cho số hợp lý). Không mắt nào là nguyên nhân.
+
+### Cách đang dò tiếp
+
+Thay vì đoán thêm, `scripts/retrieval_r3.py --chan-doan` chạy một lượt rồi thoát và trả lời
+bốn câu, mỗi câu chia đôi không gian giả thuyết:
+
+1. **Mọi tham số và buffer có hữu hạn không** — phân biệt lỗi *nạp trọng số* với lỗi *tính toán*.
+2. Phiên bản `torch` / `transformers` / `xformers` / `timm` / `einops` trên Kaggle.
+3. **Forward hook trên mọi submodule**, báo module đầu tiên có đầu ra NaN mà **đầu vào còn hữu
+   hạn** — tức chỗ NaN được *sinh*, khác với hàng loạt module phía sau chỉ thừa hưởng.
+4. **Chạy lại cùng trọng số trên CPU.** CPU hữu hạn mà GPU NaN ⇒ lỗi kernel/GPU; cả hai NaN ⇒
+   lỗi mã hoặc trọng số.
+
+### Hai cải tiến đã giữ lại
+
 - **Kiểm `np.isfinite` ngay trong `encode_in_batches`.** v13 mã hóa xong 5.601 ảnh và 17.351 câu
-  rồi mới báo điều mà lô 32 ảnh đầu tiên đã biết; 116 phút cho một kết luận có sẵn ở giây thứ ba.
-- **In dtype thật của tham số và `is_bf16_supported(including_emulation=False)`** vào log, để lần
-  sau nhìn log là thấy ngay thay vì phải suy luận.
+  rồi mới báo điều mà lô 32 ảnh đầu đã biết — 116 phút cho một kết luận có sẵn ở giây thứ ba.
+  v14 chết sau **6 phút**. Cổng kiểm cuối pipeline là đúng nhưng đặt quá muộn.
+- **In dtype thật của tham số và `is_bf16_supported(including_emulation=False)`** vào log, nên
+  giả thuyết dtype bị bác bỏ bằng một dòng log thay vì một vòng suy luận nữa.
 
-R1 và R2 **không** bị ảnh hưởng: cả hai nạp model qua `open_clip.create_model_and_transforms`,
-hàm này không đọc config của HuggingFace và mặc định fp32. `scripts/retrieval_r3.py` là chỗ duy
-nhất trong repo gọi `from_pretrained`, nên vùng phơi nhiễm đúng bằng một dòng.
-
-Các giả thuyết đã loại trừ trước đó bằng cách đọc mã remote, nay ghi lại cho đủ: thứ tự đầu ra
-(Jina sắp lại theo độ dài rồi đảo ngược, phần đảo ngược đúng), chuẩn hóa L2 (bật sẵn), hình dạng
-trả về, và định hướng ma trận `sim[câu, ảnh]` (giống hệt R1 đang cho số hợp lý). Không mắt nào
-trong số đó là nguyên nhân.
+R1 và R2 **không** bị ảnh hưởng bởi bất cứ điều nào ở trên: cả hai nạp model qua
+`open_clip.create_model_and_transforms`, không đọc config của HuggingFace và mặc định fp32.
+`scripts/retrieval_r3.py` là chỗ duy nhất trong repo gọi `from_pretrained`.
 
 **RQ5 trả lời được mà không cần R3**: R1 là mốc zero-shot, R2 là đóng góp chính và hơn R1 rõ
 rệt ở chiều cần thiết trên cả hai tập. R3 chỉ là mốc so sánh mạnh để đối chiếu.
