@@ -25,6 +25,39 @@ from src.eval.retrieval_metrics import retrieval_metrics
 from src.models.retrieval import load_split
 
 MODEL_ID = "jinaai/jina-clip-v2"
+
+
+def va_clip_loss():
+    """Bù `clip_loss` mà `transformers` mới đã bỏ, nếu không mã remote của Jina không nạp được.
+
+    Mã remote của Jina CLIP v2 có `from transformers.models.clip.modeling_clip import
+    (CLIPOutput, CLIPTextModelOutput, CLIPVisionModelOutput, clip_loss)`. Từ transformers 5.x
+    `clip_loss` không còn, nên cả module chết với `ImportError` ngay lúc nạp — đã làm hỏng
+    lần chạy thứ 9 trên Kaggle. Ba tên kia vẫn còn, chỉ thiếu đúng hàm này.
+
+    `clip_loss` chỉ được gọi khi `return_loss=True`, tức lúc huấn luyện; R3 là zero-shot nên
+    nó không bao giờ chạy. Dù vậy vẫn cài đúng định nghĩa gốc của HuggingFace thay vì một hàm
+    rỗng: nếu sau này có ai bật `return_loss` thì nhận kết quả đúng chứ không phải một cái bẫy.
+
+    Import được giải quyết lúc nạp module, nên phải gọi hàm này TRƯỚC `from_pretrained`.
+    """
+    from torch import nn
+    from transformers.models.clip import modeling_clip
+
+    if hasattr(modeling_clip, "clip_loss"):
+        return False
+
+    def contrastive_loss(logits: torch.Tensor) -> torch.Tensor:
+        return nn.functional.cross_entropy(
+            logits, torch.arange(len(logits), device=logits.device))
+
+    def clip_loss(similarity: torch.Tensor) -> torch.Tensor:
+        return (contrastive_loss(similarity) + contrastive_loss(similarity.t())) / 2.0
+
+    modeling_clip.clip_loss = clip_loss
+    print("[vá] đã bù transformers.models.clip.modeling_clip.clip_loss "
+          f"(transformers {__import__('transformers').__version__} không còn hàm này)")
+    return True
 IMG_EXT = (".jpg", ".jpeg", ".png")
 
 
@@ -73,6 +106,7 @@ def main():
         raise FileNotFoundError(f"Thiếu {len(missing)} ảnh trong {image_dir}, ví dụ {missing[:3]}")
     print(f"{args.split}: {len(paths)} ảnh, {len(captions)} câu")
 
+    va_clip_loss()   # phải gọi trước from_pretrained, xem docstring
     from transformers import AutoModel
 
     model = AutoModel.from_pretrained(MODEL_ID, trust_remote_code=True)

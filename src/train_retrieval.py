@@ -41,6 +41,25 @@ def group_captions(captions: List[str], txt2img: List[int], n_images: int) -> Li
     return per_image
 
 
+def diem_chon(metrics: Dict[str, float], tieu_chi: str) -> float:
+    """Điểm dùng để chọn checkpoint tốt nhất trên val.
+
+    Đề tài là "tìm ảnh bằng tiếng Việt", tức chiều **văn bản → ảnh** (`t2i`), nên đó là
+    mặc định. Dùng `mean` của cả hai chiều là sai cho bài toán này, và lần chạy đầu đã cho
+    thấy rõ: `mean` tăng đều qua 5 epoch (55,22 → 56,20) nhưng **toàn bộ** mức tăng đến từ
+    chiều ảnh → văn bản (61,81 → 66,05), còn chiều văn bản → ảnh thì tệ dần
+    (48,62 → 46,34; `t2i_r1` 30,49 → 26,64). Chọn theo `mean` nên lại chọn đúng epoch tệ
+    nhất cho chiều mà đề tài cần.
+    """
+    if tieu_chi == "t2i":
+        return (metrics["t2i_r1"] + metrics["t2i_r5"] + metrics["t2i_r10"]) / 3
+    if tieu_chi == "i2t":
+        return (metrics["i2t_r1"] + metrics["i2t_r5"] + metrics["i2t_r10"]) / 3
+    if tieu_chi == "mean":
+        return float(metrics["mean"])
+    raise ValueError(f"train.select_by không hợp lệ: {tieu_chi!r} (chọn t2i | i2t | mean)")
+
+
 def split_text_parameters(model, freeze_layers: int) -> Dict[str, list]:
     """Khóa embedding + `freeze_layers` lớp đầu của XLM-R; chia phần còn lại thành 2 nhóm lr.
 
@@ -155,6 +174,10 @@ def main():
                      else max(0.0, (total_steps - s) / max(1, total_steps - warmup)))
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
 
+    tieu_chi = tcfg.get("select_by", "t2i")   # xem docstring của diem_chon()
+    diem_chon({k: 0.0 for k in ("t2i_r1", "t2i_r5", "t2i_r10",
+                                "i2t_r1", "i2t_r5", "i2t_r10", "mean")}, tieu_chi)
+    print(f"Chọn checkpoint theo: {tieu_chi}")
     best, step, history = -1.0, 0, []
     for epoch in range(epochs):
         order = list(range(len(train_ids)))
@@ -184,18 +207,24 @@ def main():
 
         metrics = evaluate_split(model, tokenizer, val_data, paths["feat_root"], val_split,
                                  device, tcfg.get("eval_batch_size", 256))
-        history.append({"epoch": epoch + 1, **metrics})
-        print(f"epoch {epoch + 1}: mean R@K val {metrics['mean']:.2f} "
-              f"(tốt nhất {max(best, metrics['mean']):.2f}) | {time.time() - t0:.0f}s")
-        if metrics["mean"] > best:
-            best = metrics["mean"]
+        diem = diem_chon(metrics, tieu_chi)
+        # Ghi cả điểm chọn và tên tiêu chí vào log: nếu không, nhìn log.jsonl sẽ không biết
+        # checkpoint được chọn theo gì, mà `mean` và `t2i` có thể chọn hai epoch khác nhau.
+        history.append({"epoch": epoch + 1, "select_by": tieu_chi, "diem_chon": diem,
+                        **metrics})
+        print(f"epoch {epoch + 1}: {tieu_chi} R@K val {diem:.2f} "
+              f"(tốt nhất {max(best, diem):.2f}) · mean cả hai chiều {metrics['mean']:.2f}"
+              f" | {time.time() - t0:.0f}s")
+        if diem > best:
+            best = diem
             torch.save({"text_state": {k: v for k, v in model.state_dict().items()
                                        if k.startswith("text") or k == "logit_scale"},
-                        "config": cfg, "epoch": epoch + 1, "val_metrics": metrics},
+                        "config": cfg, "epoch": epoch + 1, "select_by": tieu_chi,
+                        "diem_chon": diem, "val_metrics": metrics},
                        run_dir / "best.pt")
     (run_dir / "log.jsonl").write_text(
         "\n".join(json.dumps(h, ensure_ascii=False) for h in history), encoding="utf-8")
-    print(f"[V] mean R@K val tốt nhất = {best:.2f} · {run_dir}")
+    print(f"[V] {tieu_chi} R@K val tốt nhất = {best:.2f} · {run_dir}")
 
     # Chấm các tập test và ghi đúng định dạng mà `src.models.retrieval` (R1) dùng, để
     # `scripts/make_tables.py` gộp R1/R2/R3 vào cùng một bảng RQ5. Không có bước này thì
