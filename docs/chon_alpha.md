@@ -46,18 +46,48 @@ chú là xong. Nên đã đo mức tăng trên `openviic_test` cho mọi checkpo
 | LSTM + attention | **+1,58 ± 0,20** | 4 | +1,74 · +1,33 · +1,50 · +1,75 |
 | Transformer | **+2,36 ± 0,13** | 2 | +2,27 · +2,45 |
 
-Mức tăng **không đều, và thiên vị Transformer**. Hai nhóm không chồng nhau chút nào: LSTM cao
-nhất là +1,75, Transformer thấp nhất là +2,27. Khoảng cách +0,78 bằng **3,9 lần** độ lệch chuẩn
-trong nhóm LSTM, và nhóm LSTM gồm 4 phép đo trên hai encoder khác nhau (`resnet50` và
-`clip_b32`) nên con số đó không phải đặc tính của một mô hình đơn lẻ.
+Trên `openviic_test`, mức tăng **không đều và thiên vị Transformer**. Hai nhóm không chồng nhau
+chút nào: LSTM cao nhất là +1,75, Transformer thấp nhất là +2,27. Khoảng cách +0,78 bằng
+**3,9 lần** độ lệch chuẩn trong nhóm LSTM, và nhóm LSTM gồm 4 phép đo trên hai encoder khác
+nhau (`resnet50` và `clip_b32`).
 
-Hệ quả: ở α = 0, lợi thế của Transformer **bị hạ thấp khoảng 0,78 CIDEr**. Mà RQ1 và RQ2a chính
-là phép so decoder, nên đây không phải chuyện làm tròn — nó đổi độ lớn hiệu ứng vượt mức nhiễu
-seed (0,19–0,48). Vì vậy mọi số test đã được chấm lại ở α = 0,8.
+Hệ quả: ở α = 0, lợi thế của Transformer trên tập in-domain **bị hạ thấp khoảng 0,78 CIDEr**.
+Mà RQ1 và RQ2a chính là phép so decoder, nên đây không phải chuyện làm tròn — nó đổi độ lớn
+hiệu ứng vượt mức nhiễu seed (0,19–0,48). Vì vậy mọi số test đã được chấm lại ở α = 0,8.
 
-Cách hiểu hợp lý: Transformer xếp hạng beam tốt hơn ở những câu dài, nên nó được lợi nhiều hơn
-khi bỏ cái thiên lệch thích câu ngắn của α = 0. Nói cách khác, một phần "Transformer không hơn
-gì" ở α = 0 là **giả tạo do cấu hình giải mã**, không phải thuộc tính của mô hình.
+## α làm gì trên bốn tập test: dấu đi theo độ dài câu tham chiếu
+
+Đây là điều **quan trọng nhất** khi đọc bảng cuối, và nó cũng giới hạn phát biểu ở mục trên.
+Đo trên cả bốn tập test, xếp theo độ dài câu tham chiếu:
+
+| Tập test | Âm tiết/câu tham chiếu | Δ LSTM (n=4) | Δ Transformer (n=2) | Chênh |
+|---|---|---|---|---|
+| `ktvic_test` | 12,1 | −4,31 ± 0,91 | −4,07 ± 1,51 | +0,24 |
+| `uitviic_test` | 13,3 | −1,33 ± 0,80 | −2,36 ± 0,84 | −1,03 |
+| `openviic_test` | 17,9 | **+1,58 ± 0,20** | **+2,36 ± 0,13** | +0,78 |
+| `xm3600_test` | 18,0 | +0,95 ± 0,29 | +1,08 ± 0,26 | +0,14 |
+
+**Dấu của hiệu ứng đi theo độ dài câu tham chiếu, đơn điệu.** α = 0,8 làm câu sinh ra dài hơn
+(13,87 → 15,06 âm tiết trên `openviic_val`). Tập nào câu tham chiếu ngắn thì câu dài ra làm
+CIDEr **giảm**; tập nào câu dài thì **tăng**. α được chọn trên `openviic_val`, mà OpenViIC có
+câu dài (17,9 âm tiết), nên độ dài sinh ra được căn theo OpenViIC và lệch với hai tập câu ngắn.
+
+Hai điều rút ra:
+
+1. **Phát biểu "α thiên vị Transformer" chỉ đúng trên `openviic_test`.** Trên `uitviic_test`
+   Transformer còn bị hại *nhiều hơn* (−1,03), trên hai tập kia thì chênh lệch nằm trong nhiễu.
+   Không có hiệu ứng "α có lợi cho Transformer" mang tính tổng quát — chỉ có trên tập in-domain,
+   tức đúng tập mà α được tinh chỉnh cho. Dù vậy đó vẫn là tập cho số chính của báo cáo, nên
+   việc chấm lại vẫn cần.
+
+2. **α = 0,8 vẫn là lựa chọn đúng theo giao thức.** PLAN bắt chọn một α trên val rồi dùng chung;
+   chọn α riêng cho từng tập test là tinh chỉnh trên test, không được phép. Và hai tập bị hại là
+   hai tập **nhỏ nhất** (157 và 231 ảnh), vốn đã được ghi là không kết luận được gì, còn hai tập
+   quyết định kết luận (`openviic_test` 2.001 ảnh và `xm3600_test` 3.600 ảnh) thì đều **tốt hơn**.
+
+**Khi đọc bảng cuối, đừng kết luận "mô hình kém đi ở ktvic/uitviic".** Mô hình không đổi — chỉ
+cấu hình giải mã bị lệch so với độ dài câu của hai tập đó. Thêm một lý do nữa để không so ngang
+giữa các cột tập test, xem [cach_doc_so_test.md](cach_doc_so_test.md).
 
 ## Lưu ý khi đọc lại
 

@@ -68,9 +68,10 @@ mức encoder yếu, và như mục dưới cho thấy, chỉ đúng ở in-doma
 
 (σ = độ lệch chuẩn seed lớn nhất của hai bên; |x| < 1 nghĩa là nằm trong nhiễu seed.)
 
-> **Bảng này là số ở α = 0.** α đã được chốt lại là 0,8 và toàn bộ số test đang được chấm lại;
-> vì α = 0,8 có lợi cho Transformer hơn, các chênh lệch dưới đây là **chặn dưới**. Bảng sẽ được
-> cập nhật khi chấm xong — xem [chon_alpha.md](chon_alpha.md).
+> **Bảng này là số ở α = 0.** α đã được chốt lại là 0,8 và toàn bộ số test đang được chấm lại.
+> Ở cột `openviic` (in-domain), chênh lệch dưới đây là **chặn dưới**: α = 0,8 có lợi cho
+> Transformer hơn nên khoảng cách sẽ rộng ra ~0,78. Ở các cột khác thì hiệu ứng đổi dấu theo
+> độ dài câu của từng tập, không theo decoder — xem [chon_alpha.md](chon_alpha.md).
 
 Hai điều đọc được:
 
@@ -103,8 +104,10 @@ trên nhiều tập*, không phải như từng phép kiểm định riêng lẻ
   lệch E5 − E4 (+3,17) tới 8 lần.
 - Giải mã greedy trong vòng train, beam3 khi chấm test. Hệ số phạt độ dài α **đã được chốt
   là 0,8** bằng cách quét trên `openviic_val` — xem [chon_alpha.md](chon_alpha.md). Lần quét đó
-  cho thêm một kết quả đáng chú ý: α = 0,8 có lợi cho Transformer (+2,36) nhiều hơn cho LSTM
-  (+1,58), nên các bảng test ở α = 0 **hạ thấp** lợi thế của Transformer khoảng 0,78 CIDEr.
+  cho thêm một kết quả đáng chú ý: **trên tập in-domain** `openviic_test`, α = 0,8 có lợi cho
+  Transformer (+2,36) nhiều hơn cho LSTM (+1,58), nên bảng ở α = 0 hạ thấp lợi thế của
+  Transformer khoảng 0,78 CIDEr. Hiệu ứng này **không** tổng quát sang các tập khác: trên
+  `uitviic_test` thì Transformer còn bị hại nhiều hơn.
 
 ## Việc của từng mảng
 

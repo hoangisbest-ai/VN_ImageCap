@@ -139,6 +139,11 @@ Mức kiểm chứng:
   LSTM +1,58 ± 0,20 (4 phép đo, 2 encoder) so với Transformer +2,36 ± 0,13 (2 phép đo), hai
   nhóm không chồng nhau. Nên α = 0 hạ thấp lợi thế Transformer ~0,78 CIDEr, vượt nhiễu seed
   (0,19–0,48), mà RQ1/RQ2a chính là phép so decoder. Đã chấm lại toàn bộ ở α = 0,8.
+- Đo tiếp trên cả bốn tập test thì **phải thu hẹp phát biểu trên**: hiệu ứng "α có lợi cho
+  Transformer" chỉ đúng ở tập in-domain; trên `uitviic_test` Transformer còn bị hại nhiều hơn.
+  Mẫu hình thật mạnh hơn và khác hẳn: **dấu của hiệu ứng α đi theo độ dài câu tham chiếu của
+  từng tập**, đơn điệu — `ktvic` (12,1 âm tiết) −4,2 · `uitviic` (13,3) −1,7 · `openviic`
+  (17,9) +1,8 · `xm3600` (18,0) +1,0 — vì α = 0,8 làm câu sinh ra dài hơn (13,9 → 15,1).
   Phân tích đầy đủ ở `docs/chon_alpha.md`.
 - Chia việc để đỡ tốn GPU: 6 checkpoint còn giữ được thì chấm trên CPU local, chỉ 9 run đã mất
   checkpoint mới cần train lại trên Kaggle.

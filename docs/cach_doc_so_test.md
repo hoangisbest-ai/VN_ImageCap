@@ -72,7 +72,15 @@ nhiều nhất chính ở nơi lệch miền nặng nhất.
 
 Số trong bảng là beam3 với **α = 0,8**, chốt bằng cách quét trên `openviic_val` đúng như
 `plan/PLAN.md` yêu cầu — xem [chon_alpha.md](chon_alpha.md). Đừng so số ở α = 0,8 với số ở
-α = 0 từ bản nháp cũ: mức tăng không đều giữa các mô hình (Transformer được lợi nhiều hơn LSTM),
-nên trộn hai α vào một bảng là so sai. `make_tables.py` sẽ báo động nếu điều đó xảy ra.
+α = 0 từ bản nháp cũ: mức tăng không đều, nên trộn hai α vào một bảng là so sai.
+`make_tables.py` sẽ báo động nếu điều đó xảy ra.
+
+**Và đây là bẫy thứ tư, nặng nhất khi so với bản nháp cũ:** đổi từ α = 0 sang α = 0,8 làm
+`openviic` và `xm3600` **tăng** (+1,6 đến +2,4 và +1,0) nhưng `ktvic` và `uitviic` **giảm**
+(−4,2 và −1,7). Mô hình không hề kém đi. α = 0,8 làm câu sinh ra dài hơn (13,9 → 15,1 âm tiết),
+mà `ktvic` (12,1 âm tiết/câu) và `uitviic` (13,3) có câu tham chiếu **ngắn** nhất, còn `openviic`
+(17,9) và `xm3600` (18,0) có câu dài. α được chọn trên `openviic_val` nên độ dài sinh ra căn theo
+OpenViIC và lệch với hai tập câu ngắn. Dấu của hiệu ứng đi theo độ dài câu tham chiếu, đơn điệu
+qua cả bốn tập — chi tiết ở [chon_alpha.md](chon_alpha.md).
 
 Xem thêm [chon_decoder.md](chon_decoder.md).
