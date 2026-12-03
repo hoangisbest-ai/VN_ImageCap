@@ -54,7 +54,42 @@ trên đặc trưng `resnet50` 49 ô, nó không hơn gì LSTM + attention. Lên
 
 Hệ quả cho phần thảo luận: nếu chỉ chạy E1 vs E2 (RQ1) rồi kết luận "kiến trúc decoder không
 quan trọng", kết luận đó **đúng với dữ liệu RQ1 nhưng sai khi tổng quát hóa** — nó chỉ đúng ở
-mức encoder yếu. Đây là lý do RQ2 không thể bỏ.
+mức encoder yếu, và như mục dưới cho thấy, chỉ đúng ở in-domain. Đây là lý do RQ2 không thể bỏ.
+
+## Số test nói thêm một điều val không thấy
+
+Đến nay cả năm thí nghiệm đều có **3 seed trên cả 4 tập test** (beam3, α = 0,0). Kết luận
+"Transformer" không đổi, nhưng chênh lệch của decoder **không đồng nhất giữa các tập**:
+
+| Đổi decoder LSTM → Transformer | `openviic` (in-domain) | `ktvic` | `uitviic` | `xm3600` |
+|---|---|---|---|---|
+| trên `resnet50` (E2 − E1) | **−1,29** (−3,4σ) | +4,95 (+0,6σ) | **+5,27** (+2,8σ) | **+1,72** (+1,9σ) |
+| trên `clip_b32` (E4 − E3) | **+2,03** (+4,2σ) | +3,04 (+1,0σ) | **+6,86** (+5,2σ) | **+3,22** (+4,7σ) |
+
+(σ = độ lệch chuẩn seed lớn nhất của hai bên; |x| < 1 nghĩa là nằm trong nhiễu seed.)
+
+Hai điều đọc được:
+
+**1. Trên `resnet50`, decoder không phải vô ích — nó đổi chỗ sinh lời.** Transformer *kém hơn*
+1,29 trên tập test in-domain (ngoài nhiễu), nhưng *hơn* trên hai tập ngoài miền đủ lớn để tin
+(`uitviic` +5,27, `xm3600` +1,72). Val cho +0,00 vì val cũng là in-domain, và vì early stopping
+chọn epoch theo chính val nên số val của mô hình nhiều tham số hơn được lợi hơn. Nói chính xác
+thì RQ1 là: **không có lợi ích in-domain, nhưng có lợi ích khi lệch miền.** Đây là phát biểu
+mạnh hơn và đúng hơn so với "kiến trúc decoder không quan trọng".
+
+**2. Lợi ích của Transformer lớn nhất ở `uitviic` trong *cả hai* trường hợp encoder** (+5,27 và
++6,86) — chính là tập lệch miền về nội dung và có điểm tuyệt đối thấp nhất. Cùng chiều với kết
+luận ở phần trên: Transformer phát huy khi bài toán khó hơn, không phải khi nó dễ.
+
+Đọc hai dòng này cùng nhau thì bức tranh nhất quán: trên `clip_b32`, Transformer thắng ở **mọi**
+tập (3 trong 4 ngoài nhiễu rõ rệt); trên `resnet50` nó chỉ thắng ngoài miền. Encoder mạnh làm
+lợi ích của decoder hiện ra ở mọi nơi.
+
+**Đừng đọc σ như p-value.** σ ước lượng từ 3 seed là rất thiếu chắc chắn, và bảng trên có 8 phép
+so sánh nên vài ô sẽ trông "ngoài nhiễu" chỉ do ngẫu nhiên. Cột `ktvic` tự nó là lời cảnh báo:
+đlc của E2 ở đó là 7,98, nên +4,95 chỉ bằng 0,6σ và **không kết luận được gì** — khớp với bẫy số 3
+trong [cach_doc_so_test.md](cach_doc_so_test.md). Hãy đọc bảng này như một *mẫu hình nhất quán
+trên nhiều tập*, không phải như từng phép kiểm định riêng lẻ.
 
 ## Giới hạn của những số này
 
@@ -71,7 +106,10 @@ mức encoder yếu. Đây là lý do RQ2 không thể bỏ.
   luận này, không cần sửa.
 - **Mảng B** — E6/E7 (COCO-vi) đặt decoder theo khối `model` của `configs/E4.yaml`.
 - **Mảng A** — E8/E9 (so sánh tokenizer) cũng dùng khối `model` của `configs/E4.yaml`, chỉ đổi
-  `tokenizer`. Seed 3 của E1 và E3 **đã chạy xong**, kèm số test; đừng chạy lại.
+  `tokenizer`. **E1–E5 đã xong hết: 3 seed mỗi thí nghiệm, kèm số test trên cả 4 tập** (xem
+  `report/tables/results.md`). Việc "chạy seed 2–3 cho E1–E4 và chạy test cuối" mà PLAN dòng 87
+  giao cho mảng A **không cần làm nữa** — đừng chạy lại, vừa tốn hàng chờ GPU vừa tạo ra số thứ
+  hai cho cùng một cấu hình.
 
 Giữ nguyên `d_model: 512, layers: 3, heads: 8, ffn: 2048, dropout: 0.1` để E6–E9 còn so sánh
 được với E4.

@@ -22,7 +22,7 @@ còn lại có đúng 5,00, nên điểm của nó bị kéo xuống một cách
 có nghĩa là mô hình kém hơn trên tập đó.**
 
 **2. `ktvic_test` là tập dễ nhất, không phải tập mô hình giỏi nhất.** Nó cho CIDEr cao nhất
-(E5: 71,2) — cao hơn cả `openviic_test` (57,6) dù mô hình train trên OpenViIC. Lý do nằm ở ba
+(E5: 69,9) — cao hơn cả `openviic_test` (57,7) dù mô hình train trên OpenViIC. Lý do nằm ở ba
 con số: chỉ 157 ảnh, câu ngắn nhất (12,1 âm tiết), và **0,4 % âm tiết nằm ngoài tập train** —
 gần như không có từ nào lạ. Câu càng ngắn và từ vựng càng trùng thì n-gram càng dễ khớp.
 
@@ -30,13 +30,22 @@ gần như không có từ nào lạ. Câu càng ngắn và từ vựng càng tr
 lệch vài điểm CIDEr giữa hai mô hình trên hai tập này **không kết luận được gì**; chỉ
 `openviic_test` (2.001 ảnh) và `xm3600_test` (3.600 ảnh) đủ lớn để so.
 
+Bảng trên cho hai ví dụ cụ thể. Độ lệch chuẩn của E2 trên `ktvic` là **7,98** — lớn hơn cả
+khoảng cách giữa E2 và E4 trên tập đó. Và E5 (69,95) đứng *thấp hơn* E4 (70,00) ở `ktvic`, trong
+khi ở `openviic` nó hơn tới 4,37: `ktvic` không phân biệt được hai mô hình mà mọi tập khác đều
+phân biệt rõ. Dùng `ktvic` để xếp hạng mô hình là sai.
+
 ## `uitviic_test` thấp bất thường, và đó là kết quả có ý nghĩa
+
+CIDEr, beam3, α = 0,0, trung bình ± độ lệch chuẩn trên 3 seed:
 
 | Mô hình | `ktvic` | `openviic` | `xm3600` | `uitviic` |
 |---|---|---|---|---|
-| E1 (resnet50 + LSTM) | 54,26 | 46,60 | 20,30 | **8,32** |
-| E3 (clip_b32 + LSTM) | 68,00 | 51,05 | 25,20 | **9,56** |
-| E5 (clip_b16 + Transformer) | 70,14 | 57,81 | 30,75 | **16,97** |
+| E1 (resnet50 + LSTM) | 56,34 ± 1,80 | 46,21 ± 0,38 | 19,41 ± 0,88 | **8,65 ± 0,82** |
+| E2 (resnet50 + Transformer) | 61,28 ± 7,98 | 44,92 ± 0,35 | 21,13 ± 0,47 | **13,92 ± 1,86** |
+| E3 (clip_b32 + LSTM) | 66,96 ± 3,13 | 51,26 ± 0,19 | 25,69 ± 0,43 | **10,09 ± 1,31** |
+| E4 (clip_b32 + Transformer) | 70,00 ± 1,79 | 53,29 ± 0,48 | 28,91 ± 0,68 | **16,95 ± 1,30** |
+| E5 (clip_b16 + Transformer) | 69,95 ± 1,11 | 57,66 ± 0,30 | 30,80 ± 0,76 | **18,44 ± 2,57** |
 
 `uitviic_test` cho CIDEr thấp hơn cả `xm3600_test`, **dù** tỉ lệ từ ngoài tập train của nó
 (14,8 %) thấp hơn nhiều so với `xm3600_test` (41,1 %) và nó có 5 câu/ảnh thay vì 2. Vậy nguyên
@@ -47,8 +56,11 @@ hình vẫn sinh tiếng Việt đúng ngữ pháp bằng những từ nó biế
 chung chung trong khi câu tham chiếu tả động tác thể thao cụ thể. Đây là lệch miền về **nội
 dung**, không phải về từ vựng, và nó là bằng chứng tốt cho phần Limitations.
 
-Đáng chú ý: E5 cải thiện `uitviic` mạnh nhất theo tỉ lệ (9,56 → 16,97, tức +77 %) so với
-`openviic` (+13 %). Đặc trưng ảnh mạnh hơn giúp nhiều nhất chính ở nơi lệch miền nặng nhất.
+Đáng chú ý: so với E3 cùng decoder, E5 cải thiện `uitviic` mạnh nhất theo tỉ lệ
+(10,09 → 18,44, tức **+83 %**) trong khi `openviic` chỉ +12 %. Việc đổi decoder cũng vậy: lợi
+ích lớn nhất của Transformer nằm ở `uitviic` trong cả hai trường hợp encoder (xem
+[chon_decoder.md](chon_decoder.md)). Mô hình mạnh hơn — dù mạnh ở encoder hay ở decoder — giúp
+nhiều nhất chính ở nơi lệch miền nặng nhất.
 
 ## Khi viết báo cáo
 

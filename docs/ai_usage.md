@@ -105,9 +105,31 @@ Mức kiểm chứng:
   notebook là tích Descartes `CONFIG × VARIANTS × SEEDS`, nên không diễn đạt được kiểu
   "E2 seed 3 + E5 seed 1, 2" trong một lượt; muốn dồn triệt để thì phải cho khai báo từng
   cặp (config, seed).
-- `kaggle kernels output` có `--file-pattern` (regex) để tải chọn lọc, và nhận
-  `<owner>/<kernel>/<version>` để đọc output của version cũ. Hai thứ này cần thiết vì mỗi
-  checkpoint 177 MB: chỉ lấy `.*\.(jsonl|yaml)$` là đủ đọc số liệu, khỏi tải 708 MB.
+- `kaggle kernels output` có `--file-pattern` (regex) để tải chọn lọc — cần thiết vì mỗi
+  checkpoint 177 MB: chỉ lấy `.*\.(jsonl|yaml|json)$` là đủ đọc số liệu. Hai cái bẫy của cờ
+  này: nó khớp với **tên file trần**, không phải đường dẫn (`runs/E5_s1/best\.pt` không khớp gì,
+  phải viết `best\.pt`); và nối nó qua `| head` thì `head` đóng ống làm CLI chết giữa lúc tải,
+  nên tải thiếu file mà không báo lỗi.
+- **`kernels output` luôn trả output của version mới nhất, kể cả khi chỉ rõ version.** Yêu cầu
+  `kaggle-c/7` trả về đúng các run của v8 — đã kiểm bằng cách đối chiếu danh sách run của hai
+  version. Không có cảnh báo nào. Hệ quả: **output của version cũ mất khi push version mới**,
+  nên phải tải thứ cần giữ về trước mỗi lần push. Checkpoint E5 seed 1 và 2 của v7 đã mất theo
+  cách này (số liệu thì đã tải kịp); seed 3 vẫn còn và là seed tốt nhất.
+- CLI hỏng khi gặp tiếng Việt trong log kernel: `'charmap' codec can't encode character`, vì nó
+  ghi file log bằng encoding locale của Windows. Đặt `PYTHONUTF8=1` là xong — `PYTHONIOENCODING`
+  không đủ vì lỗi nằm ở `open()` chứ không ở stdout.
+
+**Chấm test trên CPU local thay vì tốn hàng chờ GPU:**
+
+- Đo thử: `src.evaluate` beam3 chạy ~0,15 s/ảnh trên CPU, tức ~15 phút cho cả 4 tập test của
+  một checkpoint. Rẻ hơn một lượt Kaggle (hàng chờ thường hơn một giờ), nên 10 lần chấm còn
+  thiếu của E1 seed 1–2 và E3 seed 1–2 được chạy ở local, hai tiến trình song song.
+- Checkpoint lấy từ `vicap-checkpoints` của mảng B. Xác minh đúng file bằng cách đối chiếu
+  `best_val_cider` trong checkpoint với số đã ghi: cả bốn khớp đến 4 chữ số thập phân.
+- Nhờ vậy **cả E1–E5 đều đủ 3 seed trên cả 4 tập test**, nên RQ1 (câu hỏi bắt buộc) so được
+  3 đối 3 trên test, không chỉ trên val. Kết quả làm rõ RQ1: không có lợi ích in-domain
+  (−1,29), nhưng có lợi ích khi lệch miền (+5,27 trên `uitviic`) — phân tích ở
+  `docs/chon_decoder.md`.
 
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
