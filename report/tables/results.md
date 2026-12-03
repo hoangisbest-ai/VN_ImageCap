@@ -2,6 +2,8 @@
 
 Sinh tự động bằng `scripts/make_tables.py`, đừng sửa tay.
 
+Giải mã beam dùng hệ số phạt độ dài α = 0.
+
 ### Sinh chú thích (RQ1–RQ4)
 
 | Thí nghiệm | Split | Giải mã | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | CIDEr | ROUGE-L | Số seed |
