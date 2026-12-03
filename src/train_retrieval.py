@@ -197,6 +197,31 @@ def main():
         "\n".join(json.dumps(h, ensure_ascii=False) for h in history), encoding="utf-8")
     print(f"[V] mean R@K val tốt nhất = {best:.2f} · {run_dir}")
 
+    # Chấm các tập test và ghi đúng định dạng mà `src.models.retrieval` (R1) dùng, để
+    # `scripts/make_tables.py` gộp R1/R2/R3 vào cùng một bảng RQ5. Không có bước này thì
+    # R2 chỉ có số val, nên không so được với R1 và R3.
+    test_splits = cfg["data"].get("test") or []
+    if test_splits:
+        # Dùng checkpoint TỐT NHẤT theo val, không phải trạng thái cuối vòng train.
+        ck = torch.load(run_dir / "best.pt", map_location=device, weights_only=False)
+        ket_qua = model.load_state_dict(ck["text_state"], strict=False)
+        # strict=False là cần: checkpoint chỉ chứa nhánh văn bản, nhánh ảnh bị khóa nên
+        # không được lưu. Nhưng khóa LẠ thì phải báo, không được bỏ qua im lặng.
+        assert not ket_qua.unexpected_keys, f"checkpoint có khóa lạ: {ket_qua.unexpected_keys[:3]}"
+        model.eval()
+        for split in test_splits:
+            du_lieu = load_split(ann_dir / f"{split}.json")
+            metrics = evaluate_split(model, tokenizer, du_lieu, paths["feat_root"], split,
+                                     device, tcfg.get("eval_batch_size", 256))
+            payload = {"run": cfg["name"], "split": split,
+                       "model": f"LiT text-tower, epoch {ck['epoch']}",
+                       "n_images": len(du_lieu[0]), "n_captions": len(du_lieu[1]),
+                       "metrics": metrics}
+            out_file = run_dir / "results" / f"{split}.json"
+            out_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
+                                encoding="utf-8")
+            print(f"[V] {out_file} · mean R@K {metrics['mean']:.2f}")
+
 
 if __name__ == "__main__":
     main()
