@@ -35,6 +35,7 @@ def collect(runs_root: Path):
     """Trả {(thí nghiệm, split, decode): {chỉ số: [giá trị theo seed]}} và danh sách file bị bỏ."""
     table = defaultdict(lambda: defaultdict(list))
     skipped = []
+    alphas = defaultdict(set)   # (thí nghiệm, split, giải mã) -> các α đã thấy
     for path in sorted(runs_root.glob("*/results/*.json")):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -53,9 +54,11 @@ def collect(runs_root: Path):
             payload.get("split", path.stem),
             payload.get("decode", "-"),
         )
+        if "alpha" in payload:
+            alphas[key].add(float(payload["alpha"]))
         for metric, value in metrics.items():
             table[key][metric].append(float(value))
-    return table, skipped
+    return table, skipped, alphas
 
 
 def cell(values) -> str:
@@ -83,6 +86,27 @@ def render(table, keys, title: str, with_decode: bool) -> str:
     return "\n".join(lines) + "\n"
 
 
+def ghi_chu_alpha(alphas):
+    """Nêu rõ α mà bảng đang dùng, và báo động nếu các dòng không cùng một α.
+
+    PLAN quy định α được chọn một lần trên val rồi dùng chung cho mọi mô hình, nên nhiều α
+    trong cùng một bảng nghĩa là các dòng không so sánh được với nhau. Tên file kết quả
+    không chứa α (hợp đồng G8), nên nếu không in ra thì chuyện này hoàn toàn vô hình.
+    """
+    if not alphas:
+        return []
+    tat_ca = sorted({a for aset in alphas.values() for a in aset})
+    if len(tat_ca) == 1:
+        return [f"Giải mã beam dùng hệ số phạt độ dài α = {tat_ca[0]:g}.", ""]
+    dong = ["> **CẢNH BÁO: bảng trộn nhiều α, các dòng KHÔNG so sánh được với nhau.**",
+            "> α phải được chọn một lần trên val rồi dùng chung cho mọi mô hình.", ">"]
+    for key in sorted(alphas):
+        ten, split, decode = key
+        dong.append(f"> - {ten} · {split} · {decode}: α = "
+                    + ", ".join(f"{a:g}" for a in sorted(alphas[key])))
+    return dong + [""]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs-root", default="runs")
@@ -93,12 +117,13 @@ def main():
     if not runs_root.is_dir():
         raise SystemExit(f"Không thấy thư mục {runs_root}")
 
-    table, skipped = collect(runs_root)
+    table, skipped, alphas = collect(runs_root)
     if not table:
         raise SystemExit(f"Không có file kết quả hợp lệ nào trong {runs_root}/*/results/")
 
     parts = ["# Bảng kết quả", "",
              "Sinh tự động bằng `scripts/make_tables.py`, đừng sửa tay.", ""]
+    parts += ghi_chu_alpha(alphas)
     for section in (
         render(table, CAPTION_KEYS, "Sinh chú thích (RQ1–RQ4)", with_decode=True),
         render(table, RETRIEVAL_KEYS, "Tìm ảnh bằng câu tiếng Việt (RQ5)", with_decode=False),

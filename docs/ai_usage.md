@@ -72,6 +72,23 @@ Mức kiểm chứng:
   bốn file `clip_b32/*.pooled.npy` đều thấy; số liệu split khớp (`openviic_test` 2.001 ảnh /
   10.001 câu, `xm3600_test` 3.600 / 7.350).
 - Cờ `label_smoothing = 0` của cổng overfit in ra đúng như thiết kế.
+- Train đầy đủ E2 (resnet50 + Transformer), 2 seed song song: CIDEr val **44,31** (s1, epoch 7)
+  và **43,36** (s2, epoch 7), dừng sớm ở epoch 12, ~9 phút mỗi seed.
+- Train đầy đủ E4 (clip_b32 + Transformer), 2 seed song song: CIDEr val **53,56** (s1, epoch 9)
+  và **53,33** (s2, epoch 9), dừng sớm ở epoch 14, 10 phút cho cả hai seed.
+- Seed 3 của cả hai (chạy song song, 13 phút): E2 **44,66** (epoch 6), E4 **53,86** (epoch 9).
+- Ba lần train trên là bằng chứng vòng train G7 và early stopping chạy đúng trên GPU thật, và
+  là cơ sở để chốt "decoder tốt nhất" — phân tích ở `docs/chon_decoder.md`.
+- Train đầy đủ E5 (clip_b16 + Transformer), 3 seed: CIDEr val **56,56 / 56,50 / 57,19**
+  (epoch 12–13), dừng sớm ở epoch 17–18. Đây là mô hình tốt nhất của mảng C.
+- Seed 3 của E1 và E3 (chạy giúp mảng A để RQ1 đủ 3 đối 3): val **44,35** và **50,18**.
+- **Tái lập được.** E2 và E4 được chạy lại toàn bộ 3 seed ở một session Kaggle khác, cách lần
+  đầu nhiều ngày, GPU khác: cả sáu run cho CIDEr val trùng đến hai chữ số thập phân
+  (44,31 / 43,36 / 44,66 và 53,56 / 53,33 / 53,86). Việc cố định seed hoạt động đúng, nên mọi
+  chênh lệch giữa các thí nghiệm không phải nhiễu chạy lại.
+- Chấm test tự động ngay sau train (`EVAL_SPLITS` trong notebook) chạy đúng: 28 file kết quả
+  chuẩn G8, không file nào mang cờ `simulated`. Nhờ vậy không phải vận chuyển checkpoint
+  177 MB qua Kaggle Dataset chỉ để lấy số test.
 
 **Phát hiện về nền tảng Kaggle** (không phải lỗi mã, nhưng đã làm hỏng 2 lần chạy):
 
@@ -82,6 +99,130 @@ Mức kiểm chứng:
   `COMMIT.txt`), giữ nguyên đường clone cho người chạy từ UI.
 - Khi tạo dataset, Kaggle **tự giải nén** tarball và **chuyển file dạng bảng sang CSV** nếu
   thiếu cờ `-t` — cờ này bắt buộc, không thì `data/splits/*.txt` và `artifacts/*.json` hỏng.
+- **Hàng chờ GPU áp đảo thời gian tính toán.** Run E4 mất 155 phút tính từ lúc push, nhưng
+  mốc thời gian trong log kernel cho thấy nó chỉ chạy **10 phút** — 145 phút còn lại là xếp
+  hàng. Nên dồn tối đa việc vào mỗi lần push thay vì push nhiều lần ngắn. Hiện `jobs` trong
+  notebook là tích Descartes `CONFIG × VARIANTS × SEEDS`, nên không diễn đạt được kiểu
+  "E2 seed 3 + E5 seed 1, 2" trong một lượt; muốn dồn triệt để thì phải cho khai báo từng
+  cặp (config, seed).
+- `kaggle kernels output` có `--file-pattern` (regex) để tải chọn lọc — cần thiết vì mỗi
+  checkpoint 177 MB: chỉ lấy `.*\.(jsonl|yaml|json)$` là đủ đọc số liệu. Hai cái bẫy của cờ
+  này: nó khớp với **tên file trần**, không phải đường dẫn (`runs/E5_s1/best\.pt` không khớp gì,
+  phải viết `best\.pt`); và nối nó qua `| head` thì `head` đóng ống làm CLI chết giữa lúc tải,
+  nên tải thiếu file mà không báo lỗi.
+- **`kernels output` luôn trả output của version mới nhất, kể cả khi chỉ rõ version.** Yêu cầu
+  `kaggle-c/7` trả về đúng các run của v8 — đã kiểm bằng cách đối chiếu danh sách run của hai
+  version. Không có cảnh báo nào. Hệ quả: **output của version cũ mất khi push version mới**,
+  nên phải tải thứ cần giữ về trước mỗi lần push. Checkpoint E5 seed 1 và 2 của v7 đã mất theo
+  cách này (số liệu thì đã tải kịp); seed 3 vẫn còn và là seed tốt nhất.
+- CLI hỏng khi gặp tiếng Việt trong log kernel: `'charmap' codec can't encode character`, vì nó
+  ghi file log bằng encoding locale của Windows. Đặt `PYTHONUTF8=1` là xong — `PYTHONIOENCODING`
+  không đủ vì lỗi nằm ở `open()` chứ không ở stdout.
+
+**Chấm test trên CPU local thay vì tốn hàng chờ GPU:**
+
+- Đo thử: `src.evaluate` beam3 chạy ~0,15 s/ảnh trên CPU, tức ~15 phút cho cả 4 tập test của
+  một checkpoint. Rẻ hơn một lượt Kaggle (hàng chờ thường hơn một giờ), nên 10 lần chấm còn
+  thiếu của E1 seed 1–2 và E3 seed 1–2 được chạy ở local, hai tiến trình song song.
+- Checkpoint lấy từ `vicap-checkpoints` của mảng B. Xác minh đúng file bằng cách đối chiếu
+  `best_val_cider` trong checkpoint với số đã ghi: cả bốn khớp đến 4 chữ số thập phân.
+- Nhờ vậy **cả E1–E5 đều đủ 3 seed trên cả 4 tập test**, nên RQ1 (câu hỏi bắt buộc) so được
+  3 đối 3 trên test, không chỉ trên val. Kết quả làm rõ RQ1: không có lợi ích in-domain
+  (−1,29), nhưng có lợi ích khi lệch miền (+5,27 trên `uitviic`) — phân tích ở
+  `docs/chon_decoder.md`.
+
+**Chốt α của beam search, và vì sao phải chấm lại toàn bộ số test:**
+
+- Quét α ∈ {0; 0,2; 0,4; 0,6; 0,8; 1,0} trên `openviic_val` ở **hai kiến trúc**: cả hai đỉnh
+  CIDEr tại **α = 0,8** và cùng tụt ở α = 1,0, nên dùng chung một α không phải thỏa hiệp.
+- Đo mức tăng trên `openviic_test` để biết có cần chấm lại hay không: mức tăng **không đều** —
+  LSTM +1,58 ± 0,20 (4 phép đo, 2 encoder) so với Transformer +2,36 ± 0,13 (2 phép đo), hai
+  nhóm không chồng nhau. Nên α = 0 hạ thấp lợi thế Transformer ~0,78 CIDEr, vượt nhiễu seed
+  (0,19–0,48), mà RQ1/RQ2a chính là phép so decoder. Đã chấm lại toàn bộ ở α = 0,8.
+- Đo tiếp trên cả bốn tập test thì **phải thu hẹp phát biểu trên**: hiệu ứng "α có lợi cho
+  Transformer" chỉ đúng ở tập in-domain; trên `uitviic_test` Transformer còn bị hại nhiều hơn.
+  Mẫu hình thật mạnh hơn và khác hẳn: **dấu của hiệu ứng α đi theo độ dài câu tham chiếu của
+  từng tập**, đơn điệu — `ktvic` (12,1 âm tiết) −4,2 · `uitviic` (13,3) −1,7 · `openviic`
+  (17,9) +1,8 · `xm3600` (18,0) +1,0 — vì α = 0,8 làm câu sinh ra dài hơn (13,9 → 15,1).
+  Phân tích đầy đủ ở `docs/chon_alpha.md`.
+- Chia việc để đỡ tốn GPU: 6 checkpoint còn giữ được thì chấm trên CPU local, chỉ 9 run đã mất
+  checkpoint mới cần train lại trên Kaggle.
+
+**RQ5 — tìm ảnh (lần chạy thứ 9 và 10):**
+
+- R2 (LiT) đánh đổi rõ: `openviic_test` mean R@K 51,27 → **54,99** (+3,73) nhưng `xm3600_test`
+  79,67 → **75,85** (−3,82). Thích nghi miền thì mất một phần căn chỉnh đa ngữ gốc của CLIP —
+  ngược chiều với phần chú thích ảnh, nơi mô hình mạnh hơn giúp nhiều nhất *ngoài* miền.
+- **Lỗi phương pháp do AI phát hiện trong mã của chính mình:** `train_retrieval.py` chọn
+  checkpoint theo `mean` của cả 6 chỉ số R@K. Trên số thật, `mean` tăng đều qua 5 epoch
+  (55,22 → 56,20) nhưng toàn bộ mức tăng đến từ chiều ảnh → văn bản (61,81 → 66,05), còn chiều
+  văn bản → ảnh tệ dần (`t2i_r1` 30,49 → 26,64). Đề tài là "tìm ảnh bằng tiếng Việt", tức
+  chiều văn bản → ảnh, nên tiêu chí cũ chọn đúng epoch tệ nhất cho nhiệm vụ. Đã thêm
+  `train.select_by` (mặc định `t2i`); áp vào số cũ thì `t2i` chọn epoch 1, `mean` chọn epoch 5.
+- R3 chết ngay lúc nạp: mã remote của Jina CLIP v2 import `clip_loss` từ
+  `transformers.models.clip.modeling_clip`, mà `transformers` 5.x đã bỏ hàm này. Chẩn đoán và
+  vá **hoàn toàn ở local** (bản local cũng là 5.25.0 nên tái hiện đúng lỗi), không tốn lượt GPU
+  nào để thử. Không chạy model thật ở local vì `trust_remote_code=True` thực thi mã bên thứ ba.
+- Việc bỏ `!python` (xem dưới) tự chứng minh ngay trong lần chạy thứ 9: R3 hỏng nhưng R2 và
+  phân tích **vẫn chạy xong**, và ô tổng kết báo đúng tên hai việc hỏng. Với mã cũ thì R3 hỏng
+  sẽ bị nuốt im lặng và run báo COMPLETE.
+
+**Sửa trong hạ tầng chạy thí nghiệm (mảng C):**
+
+- `!python` của IPython **bỏ qua mã lỗi**, nên mọi bước R1/R2/R3/analysis trước đây có thể hỏng
+  mà không ai biết. Thay bằng `subprocess` có kiểm `returncode`.
+- `assert` giữa notebook giết cả lượt chạy khi một job hỏng, mất luôn hàng chờ GPU đã trả tiền.
+  Gom lỗi lại, báo ở ô cuối.
+- `TASK` nhận list để dồn nhiều việc vào một lượt push.
+- `make_tables.py` in α của bảng, và báo động nếu các dòng không cùng một α — cần thiết vì tên
+  file kết quả không chứa α (hợp đồng G8) nên chuyện trộn α hoàn toàn vô hình.
+
+**Lần chạy thứ 10 — số cuối ở α = 0,8:**
+
+- Train lại 9 run đã mất checkpoint rồi chấm 4 tập test ở α = 0,8; **cả 9 khớp CIDEr val cũ đến
+  hai chữ số**, nên số mới là của đúng những mô hình đã cho số cũ. 6 run còn giữ được checkpoint
+  thì chấm trên CPU local, không tốn GPU.
+- **RQ1 đổi phát biểu khi sang α đã tinh chỉnh.** Ở α = 0, ô in-domain là −1,29 (−3,4σ), trông
+  như Transformer thực sự kém hơn. Ở α = 0,8 nó là −1,03 (−1,1σ), tức **hòa** — khớp với val
+  (+0,00). Phát biểu cuối: không khác biệt in-domain, nhưng Transformer hơn ngoài miền một cách
+  nhất quán (`uitviic` +4,03 và `xm3600` +1,63, cả hai +2,3σ).
+- RQ2 không đổi và mạnh hơn: E4 − E3 = +3,03 (+5,9σ), E5 − E4 = +4,61 (+6,5σ) trên in-domain.
+
+**RQ5 — chi tiết ở `docs/rq5_tim_anh.md`:**
+
+- R2 hơn R1 ở **cả hai** tập trên cả ba mức R@K của chiều chữ → ảnh (`openviic` +3,51 ·
+  `xm3600` +4,53 ở R@1), đổi lại chiều ảnh → chữ kém đi ~2 điểm R@1.
+- **Lỗi tiêu chí chọn checkpoint đảo ngược kết luận.** Với tiêu chí cũ (`mean` cả hai chiều),
+  R2 cho `xm3600` mean 75,85 — *thấp hơn* R1 (79,67), và kết luận là "tinh chỉnh làm mất khả
+  năng tổng quát hóa". Với tiêu chí đúng (`t2i`), cùng lần train đó cho **81,31**, *cao hơn* R1.
+  Cùng một dữ liệu, hai kết luận trái ngược, chỉ khác epoch được chọn.
+- R@1 **phẳng theo độ dài truy vấn** (28,6 / 28,1 / 29,0) — câu dài hơn không giúp tìm đúng hơn.
+- **R3 vẫn chưa có kết quả hợp lệ.** Lần đầu chết vì `clip_loss` (đã vá, vá chạy đúng); lần hai
+  nạp được model nhưng cho R@1 = 0,03 % trên 3.600 ảnh, đúng mức ngẫu nhiên, **không exception
+  nào** — script vẫn ghi file và `make_tables.py` đưa luôn vào bảng. Đã thêm cổng kiểm
+  `kiem_embedding` (in chẩn đoán rồi chặn, kèm ngưỡng 5 lần mức ngẫu nhiên) nên số rác không bao
+  giờ được ghi ra như kết quả nữa. Nguyên nhân chưa xác định; đã loại trừ thứ tự đầu ra, chuẩn
+  hóa, hình dạng và định hướng ma trận bằng cách đọc mã remote.
+- Cũng sửa: R3 tìm ảnh theo `file_name` của annotations (chuẩn G1) thay vì tự dò đuôi chữ
+  thường — `openviic_test` có 1 ảnh đuôi `.JPG` nên bản cũ chạy được trên Windows mà chết trên
+  Linux của Kaggle.
+
+**Hình attention — và một lỗi vẽ làm hình nói sai:**
+
+- `scripts/plot_attention.py` (mảng B) gọi `imshow(m, cmap="jet")` **không truyền `vmin`/`vmax`**,
+  nên matplotlib co giãn từng ô theo min–max của riêng ô đó. Bản đồ attention gần như phẳng vì
+  thế hiện ra thành mảng đỏ/xanh rực rỡ, **trông như** mô hình nhìn chăm chú vào một vùng. Hình
+  cũ sẽ làm người đọc kết luận sai. Đã sửa: chia α cho mức đều rồi dùng thang màu phân kỳ đặt
+  tâm tại 1,0, nên phẳng thì ra màu trung tính. **Cần báo lại cho mảng B.**
+- Đo trên 60 ảnh: attention **có đỉnh thật ở 1–2 token đầu rồi sụp xuống gần như đều** (từ bước
+  4, đỉnh chỉ còn ~1,2× mức đều, entropy chuẩn hóa 0,998–0,999). Đặc trưng CLIP cho bước đầu sắc
+  hơn hẳn `resnet50` (3,55× so với 1,65×).
+- Đã loại trừ hai cách giải thích tầm thường trước khi kết luận: `step()` trả về đúng `alpha`
+  của softmax trên vùng ảnh (không phải đọc nhầm tensor), và đặc trưng ở các vị trí rất khác
+  nhau (cos 0,19–0,39) nên attention có thừa thứ để phân biệt.
+- Hệ quả: sau một hai từ đầu, "LSTM + attention" hoạt động gần như "LSTM trên vector ảnh gộp
+  chung" — **giải thích được RQ1** (hai decoder hòa nhau in-domain trên `resnet50`). Chi tiết ở
+  `docs/hinh_attention.md`.
 
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.

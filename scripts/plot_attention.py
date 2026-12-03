@@ -50,14 +50,43 @@ def attention_grid(alpha: torch.Tensor) -> torch.Tensor:
 
 
 def upsample(grid: torch.Tensor, size: int) -> np.ndarray:
-    """[L, g, g] -> [L, size, size] bilinear, mỗi bản đồ chuẩn hóa về [0, 1] để dễ nhìn."""
-    up = F.interpolate(grid[:, None].float(), size=(size, size), mode="bilinear", align_corners=False)[:, 0]
-    lo = up.flatten(1).min(1).values[:, None, None]
-    hi = up.flatten(1).max(1).values[:, None, None]
-    return ((up - lo) / (hi - lo).clamp_min(1e-8)).numpy()
+    """[L, g, g] -> [L, size, size] bilinear, giá trị là **tỉ số so với mức đều** (1,0 = đều).
+
+    KHÔNG min–max chuẩn hóa từng bản đồ. Bản cũ làm vậy "để dễ nhìn", nhưng nó phá thang
+    tuyệt đối và làm mọi con số đỉnh in ra thành vô nghĩa: đo trên bản đồ tổng hợp, một bản
+    đồ có đỉnh thật 2,88 lần mức đều bị in ra 47,5 lần, còn một bản đồ nhọn thật 41 lần cũng
+    in ra 48 lần — tức con số phản ánh phép co giãn chứ không phản ánh độ tập trung.
+
+    Tỉ số được tính trên α thô (chuẩn hóa lại cho tổng bằng 1 sau khi bỏ token CLS, rồi chia
+    cho mức đều 1/T) *trước khi* nội suy, nên giá trị đọc trên hình là tuyệt đối: 1,0 đúng
+    bằng mức đều, 3,0 là gấp ba mức đều.
+    """
+    L, g, _ = grid.shape
+    a = grid.reshape(L, -1).float()
+    a = a / a.sum(1, keepdim=True).clamp_min(1e-12)
+    ti_so = (a * a.shape[1]).reshape(L, g, g)
+    return F.interpolate(ti_so[:, None], size=(size, size), mode="bilinear", align_corners=False)[:, 0].numpy()
 
 
 def plot_one(img: Image.Image, words, maps: np.ndarray, out: Path, cols: int = 5):
+    """Vẽ attention với thang màu NEO VÀO MỨC ĐỀU, không để mỗi ô tự co giãn.
+
+    Bản cũ gọi `imshow(m, cmap="jet")` không truyền `vmin`/`vmax`, nên matplotlib co giãn
+    từng ô theo min–max của riêng ô đó. Với bản đồ attention gần như phẳng, việc đó phóng
+    đại chênh lệch cực nhỏ thành mảng đỏ/xanh rực rỡ, khiến hình **trông như** mô hình đang
+    nhìn chăm chú vào một vùng trong khi thực tế nó nhìn gần như đều khắp. Đo trên E1 và E3:
+    entropy chuẩn hóa của α là 0,998 và 0,992 (1,000 = phẳng tuyệt đối).
+
+    Giờ mỗi bản đồ được chia cho giá trị đều (= trung bình của chính nó, vì α cộng lại bằng 1
+    trên T ô nên trung bình theo pixel đúng bằng 1/T). Tỉ số 1,0 = đúng mức đều, và thang màu
+    phân kỳ đặt tâm tại 1,0: **phẳng thì ra màu trung tính**, cao hơn mức đều mới ra đỏ. Hình
+    vì vậy nói đúng mức độ tập trung thật.
+    """
+    from matplotlib.colors import TwoSlopeNorm
+
+    # `maps` đã là tỉ số so với mức đều (xem upsample), nên KHÔNG chia cho mean lần nữa.
+    _dinh = max(float(m.max()) for m in maps) if len(maps) else 2.0
+    _norm = TwoSlopeNorm(vmin=0.0, vcenter=1.0, vmax=max(_dinh, 1.05))
     import matplotlib
 
     matplotlib.use("Agg")
@@ -71,21 +100,33 @@ def plot_one(img: Image.Image, words, maps: np.ndarray, out: Path, cols: int = 5
     axes[0].set_title("ảnh", fontsize=10)
     for k, (w, m) in enumerate(zip(words, maps), start=1):
         axes[k].imshow(img)
-        axes[k].imshow(m, cmap="jet", alpha=0.5, extent=(0, img.width, img.height, 0))
+        axes[k].imshow(m, cmap="coolwarm", norm=_norm,
+                       alpha=0.55, extent=(0, img.width, img.height, 0))
         axes[k].set_title(w, fontsize=10)
     for ax in axes:
         ax.axis("off")
-    fig.tight_layout()
+    # Chừa chỗ cho tiêu đề, nếu không nó đè lên nhãn từ ở hàng đầu.
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
     out.parent.mkdir(parents=True, exist_ok=True)
+    fig.suptitle(
+        f"α so với mức đều (1,0 = đều; trắng = đều, đỏ = cao hơn). "
+        f"Đỉnh của hình này: {_dinh:.2f}× mức đều.", fontsize=9, y=0.99)
     fig.savefig(out, dpi=120)
     plt.close(fig)
+    return _dinh
 
 
 def find_image(image_dir: Path, image_id: str) -> Path:
+    """Dò ảnh theo id, có xét cả đuôi chữ HOA.
+
+    `openviic` có ảnh đuôi `.JPG`; chỉ dò chữ thường thì chạy được trên Windows (không phân
+    biệt hoa thường) nhưng chết trên Linux của Kaggle — đúng lỗi đã gặp ở scripts/retrieval_r3.py.
+    """
     for ext in IMG_EXT:
-        p = image_dir / f"{image_id}{ext}"
-        if p.exists():
-            return p
+        for e in (ext, ext.upper()):
+            p = image_dir / f"{image_id}{e}"
+            if p.exists():
+                return p
     raise FileNotFoundError(f"Không thấy ảnh {image_id} trong {image_dir}")
 
 
@@ -123,8 +164,9 @@ def main():
         words = [tok.decode([int(i)]) for i in ids]
         img = tf(Image.open(find_image(Path(args.image_dir), image_id)).convert("RGB"))
         out = Path(args.out) / f"attn_lstm_{run}_{image_id}.png"
-        plot_one(img, words, upsample(attention_grid(alpha), img.width), out)
-        print(f"{out}: {' '.join(words)}")
+        dinh = plot_one(img, words, upsample(attention_grid(alpha), img.width), out)
+        # In cả đỉnh ra log, đừng để con số chỉ nằm trong ảnh: có nó mới kiểm lại được.
+        print(f"{out}: đỉnh {dinh:.2f}× mức đều | {' '.join(words)}")
 
 
 if __name__ == "__main__":
