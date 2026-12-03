@@ -21,10 +21,15 @@ Chạy song song trên T4 ×2 của notebook `kaggle-c`.
 | E2 | resnet50 | Transformer | 44,31 | 43,36 | 44,66 | **44,11 ± 0,68** |
 | E3 | clip_b32 | LSTM + attention | 50,32 | 50,71 | 50,18 | **50,40 ± 0,27** |
 | E4 | clip_b32 | Transformer | 53,56 | 53,33 | 53,86 | **53,58 ± 0,27** |
-| E5 | clip_b16 | Transformer | 56,56 | 56,50 | *(đang chạy)* | **56,53 ± 0,05** |
+| E5 | clip_b16 | Transformer | 56,56 | 56,50 | 57,19 | **56,75 ± 0,38** |
 
 Seed 1 và 2 của E1/E3 đọc từ `best_val_cider` trong checkpoint của mảng B
 (`vicap-checkpoints`); các run còn lại đọc từ `log.jsonl`.
+
+**Số này tái lập được.** E2 và E4 được chạy lại lần hai ở một session Kaggle khác, cách lần đầu
+nhiều ngày, trên GPU khác: cả sáu run cho CIDEr val **trùng đến hai chữ số thập phân**
+(44,31 / 43,36 / 44,66 và 53,56 / 53,33 / 53,86). Việc cố định seed trong `src/train.py` hoạt
+động đúng, nên các chênh lệch dưới đây không phải nhiễu chạy lại.
 
 ## Vì sao không chỉ đọc "Transformer thắng"
 
@@ -44,7 +49,8 @@ E3 → E4 giữ nguyên độ lớn khi thêm seed (+2,93 → +3,18).
 Đọc theo chiều còn lại, đổi encoder được **+6,30** với LSTM nhưng **+9,48** với Transformer. Hai
 yếu tố **tương tác dương**: Transformer chỉ sinh lời khi đặc trưng ảnh đủ giàu để nó khai thác;
 trên đặc trưng `resnet50` 49 ô, nó không hơn gì LSTM + attention. Lên `clip_b16` (197 ô) còn
-được thêm **+2,94** so với `clip_b32` (50 ô), cùng chiều với cách giải thích này.
+được thêm **+3,17** so với `clip_b32` (50 ô), cùng chiều với cách giải thích này — và gần như
+đúng bằng mức +3,18 của việc đổi decoder trên `clip_b32`.
 
 Hệ quả cho phần thảo luận: nếu chỉ chạy E1 vs E2 (RQ1) rồi kết luận "kiến trúc decoder không
 quan trọng", kết luận đó **đúng với dữ liệu RQ1 nhưng sai khi tổng quát hóa** — nó chỉ đúng ở
@@ -54,8 +60,8 @@ mức encoder yếu. Đây là lý do RQ2 không thể bỏ.
 
 - Đây là **CIDEr validation**, chọn checkpoint bằng early stopping trên chính tập đó, nên lạc
   quan hơn test. Số test nằm ở `report/tables/results.md` do `scripts/make_tables.py` sinh.
-- E5 mới có 2 seed; seed 3 đang chạy. Chênh lệch E5 − E4 (+2,94) lớn hơn đlc của cả hai cả chục
-  lần nên seed thứ ba khó xê dịch kết luận.
+- E5 đã đủ 3 seed (56,75 ± 0,38), đlc lớn nhất trong năm thí nghiệm nhưng vẫn nhỏ hơn chênh
+  lệch E5 − E4 (+3,17) tới 8 lần.
 - Giải mã greedy trong vòng train, beam3 khi chấm test. Hệ số phạt độ dài α hiện để 0,0 và
   **chưa được chọn trên val** như PLAN yêu cầu — việc này còn phải làm trước khi chốt số báo cáo.
 

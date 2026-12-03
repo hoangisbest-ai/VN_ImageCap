@@ -79,6 +79,16 @@ Mức kiểm chứng:
 - Seed 3 của cả hai (chạy song song, 13 phút): E2 **44,66** (epoch 6), E4 **53,86** (epoch 9).
 - Ba lần train trên là bằng chứng vòng train G7 và early stopping chạy đúng trên GPU thật, và
   là cơ sở để chốt "decoder tốt nhất" — phân tích ở `docs/chon_decoder.md`.
+- Train đầy đủ E5 (clip_b16 + Transformer), 3 seed: CIDEr val **56,56 / 56,50 / 57,19**
+  (epoch 12–13), dừng sớm ở epoch 17–18. Đây là mô hình tốt nhất của mảng C.
+- Seed 3 của E1 và E3 (chạy giúp mảng A để RQ1 đủ 3 đối 3): val **44,35** và **50,18**.
+- **Tái lập được.** E2 và E4 được chạy lại toàn bộ 3 seed ở một session Kaggle khác, cách lần
+  đầu nhiều ngày, GPU khác: cả sáu run cho CIDEr val trùng đến hai chữ số thập phân
+  (44,31 / 43,36 / 44,66 và 53,56 / 53,33 / 53,86). Việc cố định seed hoạt động đúng, nên mọi
+  chênh lệch giữa các thí nghiệm không phải nhiễu chạy lại.
+- Chấm test tự động ngay sau train (`EVAL_SPLITS` trong notebook) chạy đúng: 28 file kết quả
+  chuẩn G8, không file nào mang cờ `simulated`. Nhờ vậy không phải vận chuyển checkpoint
+  177 MB qua Kaggle Dataset chỉ để lấy số test.
 
 **Phát hiện về nền tảng Kaggle** (không phải lỗi mã, nhưng đã làm hỏng 2 lần chạy):
 
