@@ -37,7 +37,8 @@ phân biệt rõ. Dùng `ktvic` để xếp hạng mô hình là sai.
 
 ## `uitviic_test` thấp bất thường, và đó là kết quả có ý nghĩa
 
-CIDEr, beam3, α = 0,0, trung bình ± độ lệch chuẩn trên 3 seed:
+CIDEr, beam3, trung bình ± độ lệch chuẩn trên 3 seed. **Bảng dưới là số cũ ở α = 0**, sẽ
+được cập nhật sang α = 0,8 khi chấm lại xong:
 
 | Mô hình | `ktvic` | `openviic` | `xm3600` | `uitviic` |
 |---|---|---|---|---|
@@ -69,5 +70,9 @@ nhiều nhất chính ở nơi lệch miền nặng nhất.
 - Nêu rõ `ktvic_test` và `uitviic_test` nhỏ, chỉ dùng để minh họa xu hướng.
 - Nêu rõ `xm3600_test` có 2,04 câu/ảnh nên CIDEr của nó không cùng thang với ba tập kia.
 
-Số trong bảng là beam3 với α = 0,0. **α chưa được chọn trên val** như `plan/PLAN.md` yêu cầu —
-phải làm trước khi chốt số cuối. Xem thêm [chon_decoder.md](chon_decoder.md).
+Số trong bảng là beam3 với **α = 0,8**, chốt bằng cách quét trên `openviic_val` đúng như
+`plan/PLAN.md` yêu cầu — xem [chon_alpha.md](chon_alpha.md). Đừng so số ở α = 0,8 với số ở
+α = 0 từ bản nháp cũ: mức tăng không đều giữa các mô hình (Transformer được lợi nhiều hơn LSTM),
+nên trộn hai α vào một bảng là so sai. `make_tables.py` sẽ báo động nếu điều đó xảy ra.
+
+Xem thêm [chon_decoder.md](chon_decoder.md).

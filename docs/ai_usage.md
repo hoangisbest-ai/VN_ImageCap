@@ -131,6 +131,47 @@ Mức kiểm chứng:
   (−1,29), nhưng có lợi ích khi lệch miền (+5,27 trên `uitviic`) — phân tích ở
   `docs/chon_decoder.md`.
 
+**Chốt α của beam search, và vì sao phải chấm lại toàn bộ số test:**
+
+- Quét α ∈ {0; 0,2; 0,4; 0,6; 0,8; 1,0} trên `openviic_val` ở **hai kiến trúc**: cả hai đỉnh
+  CIDEr tại **α = 0,8** và cùng tụt ở α = 1,0, nên dùng chung một α không phải thỏa hiệp.
+- Đo mức tăng trên `openviic_test` để biết có cần chấm lại hay không: mức tăng **không đều** —
+  LSTM +1,58 ± 0,20 (4 phép đo, 2 encoder) so với Transformer +2,36 ± 0,13 (2 phép đo), hai
+  nhóm không chồng nhau. Nên α = 0 hạ thấp lợi thế Transformer ~0,78 CIDEr, vượt nhiễu seed
+  (0,19–0,48), mà RQ1/RQ2a chính là phép so decoder. Đã chấm lại toàn bộ ở α = 0,8.
+  Phân tích đầy đủ ở `docs/chon_alpha.md`.
+- Chia việc để đỡ tốn GPU: 6 checkpoint còn giữ được thì chấm trên CPU local, chỉ 9 run đã mất
+  checkpoint mới cần train lại trên Kaggle.
+
+**RQ5 — tìm ảnh (lần chạy thứ 9 và 10):**
+
+- R2 (LiT) đánh đổi rõ: `openviic_test` mean R@K 51,27 → **54,99** (+3,73) nhưng `xm3600_test`
+  79,67 → **75,85** (−3,82). Thích nghi miền thì mất một phần căn chỉnh đa ngữ gốc của CLIP —
+  ngược chiều với phần chú thích ảnh, nơi mô hình mạnh hơn giúp nhiều nhất *ngoài* miền.
+- **Lỗi phương pháp do AI phát hiện trong mã của chính mình:** `train_retrieval.py` chọn
+  checkpoint theo `mean` của cả 6 chỉ số R@K. Trên số thật, `mean` tăng đều qua 5 epoch
+  (55,22 → 56,20) nhưng toàn bộ mức tăng đến từ chiều ảnh → văn bản (61,81 → 66,05), còn chiều
+  văn bản → ảnh tệ dần (`t2i_r1` 30,49 → 26,64). Đề tài là "tìm ảnh bằng tiếng Việt", tức
+  chiều văn bản → ảnh, nên tiêu chí cũ chọn đúng epoch tệ nhất cho nhiệm vụ. Đã thêm
+  `train.select_by` (mặc định `t2i`); áp vào số cũ thì `t2i` chọn epoch 1, `mean` chọn epoch 5.
+- R3 chết ngay lúc nạp: mã remote của Jina CLIP v2 import `clip_loss` từ
+  `transformers.models.clip.modeling_clip`, mà `transformers` 5.x đã bỏ hàm này. Chẩn đoán và
+  vá **hoàn toàn ở local** (bản local cũng là 5.25.0 nên tái hiện đúng lỗi), không tốn lượt GPU
+  nào để thử. Không chạy model thật ở local vì `trust_remote_code=True` thực thi mã bên thứ ba.
+- Việc bỏ `!python` (xem dưới) tự chứng minh ngay trong lần chạy thứ 9: R3 hỏng nhưng R2 và
+  phân tích **vẫn chạy xong**, và ô tổng kết báo đúng tên hai việc hỏng. Với mã cũ thì R3 hỏng
+  sẽ bị nuốt im lặng và run báo COMPLETE.
+
+**Sửa trong hạ tầng chạy thí nghiệm (mảng C):**
+
+- `!python` của IPython **bỏ qua mã lỗi**, nên mọi bước R1/R2/R3/analysis trước đây có thể hỏng
+  mà không ai biết. Thay bằng `subprocess` có kiểm `returncode`.
+- `assert` giữa notebook giết cả lượt chạy khi một job hỏng, mất luôn hàng chờ GPU đã trả tiền.
+  Gom lỗi lại, báo ở ô cuối.
+- `TASK` nhận list để dồn nhiều việc vào một lượt push.
+- `make_tables.py` in α của bảng, và báo động nếu các dòng không cùng một α — cần thiết vì tên
+  file kết quả không chứa α (hợp đồng G8) nên chuyện trộn α hoàn toàn vô hình.
+
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 

@@ -68,6 +68,10 @@ mức encoder yếu, và như mục dưới cho thấy, chỉ đúng ở in-doma
 
 (σ = độ lệch chuẩn seed lớn nhất của hai bên; |x| < 1 nghĩa là nằm trong nhiễu seed.)
 
+> **Bảng này là số ở α = 0.** α đã được chốt lại là 0,8 và toàn bộ số test đang được chấm lại;
+> vì α = 0,8 có lợi cho Transformer hơn, các chênh lệch dưới đây là **chặn dưới**. Bảng sẽ được
+> cập nhật khi chấm xong — xem [chon_alpha.md](chon_alpha.md).
+
 Hai điều đọc được:
 
 **1. Trên `resnet50`, decoder không phải vô ích — nó đổi chỗ sinh lời.** Transformer *kém hơn*
@@ -97,8 +101,10 @@ trên nhiều tập*, không phải như từng phép kiểm định riêng lẻ
   quan hơn test. Số test nằm ở `report/tables/results.md` do `scripts/make_tables.py` sinh.
 - E5 đã đủ 3 seed (56,75 ± 0,38), đlc lớn nhất trong năm thí nghiệm nhưng vẫn nhỏ hơn chênh
   lệch E5 − E4 (+3,17) tới 8 lần.
-- Giải mã greedy trong vòng train, beam3 khi chấm test. Hệ số phạt độ dài α hiện để 0,0 và
-  **chưa được chọn trên val** như PLAN yêu cầu — việc này còn phải làm trước khi chốt số báo cáo.
+- Giải mã greedy trong vòng train, beam3 khi chấm test. Hệ số phạt độ dài α **đã được chốt
+  là 0,8** bằng cách quét trên `openviic_val` — xem [chon_alpha.md](chon_alpha.md). Lần quét đó
+  cho thêm một kết quả đáng chú ý: α = 0,8 có lợi cho Transformer (+2,36) nhiều hơn cho LSTM
+  (+1,58), nên các bảng test ở α = 0 **hạ thấp** lợi thế của Transformer khoảng 0,78 CIDEr.
 
 ## Việc của từng mảng
 
