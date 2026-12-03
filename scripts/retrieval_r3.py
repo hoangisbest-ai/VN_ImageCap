@@ -189,6 +189,49 @@ def encode_in_batches(fn, items, batch_size, label):
     return torch.nn.functional.normalize(arr, p=2, dim=-1)
 
 
+def sua_buffer_khong_ben(model, cfg):
+    """Dựng lại mọi buffer `persistent=False` mà transformers 5.x trả về là bộ nhớ chưa
+    khởi tạo. Trả về (số buffer đã sửa, số buffer không bền tìm thấy).
+
+    Lỗi đã biết của transformers 5.x (huggingface/transformers#43950 và #48892):
+    `_move_missing_keys_from_meta_to_device` gọi `torch.empty_like` trên mọi buffer **không
+    bền** rồi bỏ qua bước khởi tạo lại — hợp lý theo logic của nó, vì buffer không bền vốn
+    không nằm trong checkpoint nên bị xem là "khóa thiếu". Hậu quả với jina-clip-v2:
+    `vision_model.rope.freqs_cos/freqs_sin` lẽ ra nằm trong [-1, 1] (chúng là cos và sin)
+    thì nhận rác cỡ **2,3e38**. Giá trị đó vẫn *hữu hạn* nên không cờ nào bắt được, nhưng
+    `q @ k.T` tràn fp32 (trần 3,4e38) thành inf, softmax trên hàng có inf ra NaN, và toàn bộ
+    embedding ảnh thành NaN mà **không một exception nào** được nêu — `t2i R@1` rơi đúng mức
+    ngẫu nhiên, trông y như một kết quả thật.
+
+    Vì lỗi ảnh hưởng *mọi* buffer không bền chứ không riêng rope, sửa theo cơ chế chung:
+    dựng một bản model thứ hai bằng `from_config` (đi đường `__init__` bình thường, không
+    qua meta device) rồi chép đè. Các `lora_dropout_mask` của tháp văn bản cũng đang là rác,
+    chỉ vô hại nhờ `eval()` tắt dropout — đừng dựa vào sự may mắn đó.
+
+    Mảng C giữ quyền sửa file này. Xem docs/rq5_tim_anh.md.
+    """
+    from transformers import AutoModel
+
+    can_sua = []
+    for ten_mod, mod in model.named_modules():
+        for ten_cuc in getattr(mod, "_non_persistent_buffers_set", set()):
+            if getattr(mod, ten_cuc, None) is not None:
+                can_sua.append(f"{ten_mod}.{ten_cuc}" if ten_mod else ten_cuc)
+    if not can_sua:
+        return 0, 0
+
+    goc = AutoModel.from_config(cfg, trust_remote_code=True)
+    nguon, dich = dict(goc.named_buffers()), dict(model.named_buffers())
+    xong = 0
+    for ten in can_sua:
+        a, b = nguon.get(ten), dich.get(ten)
+        if a is not None and b is not None and a.shape == b.shape:
+            b.data.copy_(a.to(device=b.device, dtype=b.dtype))
+            xong += 1
+    del goc, nguon
+    return xong, len(can_sua)
+
+
 def chan_doan_nan(model, paths, device):
     """Dò xem NaN trong tháp ảnh của Jina CLIP v2 sinh ra ở đâu.
 
@@ -351,6 +394,22 @@ def main():
             co_bf16 = torch.cuda.is_bf16_supported()
         print(f"  GPU: {torch.cuda.get_device_name(0)} · bf16 phần cứng: {co_bf16}")
     assert dtype_thuc == torch.float32, f"model phải ở fp32, đang là {dtype_thuc}"
+
+    def absmax(t):
+        return float(t.abs().max()) if t is not None and t.numel() else float("nan")
+
+    rope = getattr(getattr(model, "vision_model", None), "rope", None)
+    truoc = absmax(getattr(rope, "freqs_cos", None)) if rope is not None else float("nan")
+    xong, tong = sua_buffer_khong_ben(model, model.config)
+    sau = absmax(getattr(rope, "freqs_cos", None)) if rope is not None else float("nan")
+    print(f"  buffer không bền: dựng lại {xong}/{tong} (transformers#43950)")
+    print(f"  rope.freqs_cos |max|: trước {truoc:.4g} -> sau {sau:.4g}"
+          "  (phải <= 1, vì nó là cos)")
+    if sau == sau and sau > 1.01:
+        raise SystemExit(
+            f"rope.freqs_cos vẫn còn |max| = {sau:.4g} > 1 sau khi dựng lại. Nó là cos nên"
+            " phải nằm trong [-1, 1]; giá trị lớn sẽ làm `q @ k.T` tràn fp32 thành inf rồi"
+            " softmax ra NaN. Dừng ở đây thay vì ghi ra số vô nghĩa.")
 
     if args.chan_doan:
         chan_doan_nan(model, paths[:2], device)
