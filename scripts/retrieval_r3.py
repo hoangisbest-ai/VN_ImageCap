@@ -236,12 +236,27 @@ def chan_doan_nan(model, paths, device):
         except Exception as e:
             print(f"  {ten}: KHÔNG CÓ ({type(e).__name__})")
 
+    def do_lon(x):
+        """Trị tuyệt đối lớn nhất trong phần HỮU HẠN. `isfinite` không đủ: fp32 tràn ở
+        3,4e38, nên hoạt hóa cỡ 1e20 vẫn "hữu hạn" mà `q @ k.T` thì ra inf, rồi softmax
+        trên hàng có inf ra NaN. Và bf16 có **cùng dải số mũ** với fp32 nên không đỡ được."""
+        if torch.is_tensor(x):
+            t = x[torch.isfinite(x)]
+            return float(t.abs().max()) if t.numel() else float("nan")
+        if isinstance(x, (tuple, list)):
+            gt = [do_lon(i) for i in x if torch.is_tensor(i) or isinstance(i, (tuple, list))]
+            gt = [g for g in gt if g == g]
+            return max(gt) if gt else float("nan")
+        return float("nan")
+
     def chay(mod, nhan):
-        ve, dem = [], {"i": 0}
+        ve, moi_cho, dem = [], [], {"i": 0}
 
         def lam_hook(ten):
             def hook(m, inp, out):
                 dem["i"] += 1
+                moi_cho.append((dem["i"], ten, type(m).__name__,
+                                do_lon(inp), do_lon(out), dem_xau(out)))
                 if not huu_han(out):
                     ve.append((dem["i"], ten, type(m).__name__, huu_han(inp), dem_xau(out)))
             return hook
@@ -264,6 +279,11 @@ def chan_doan_nan(model, paths, device):
               " (= chỗ sinh)")
         for i, ten, lop, vao_ok, c in (sinh or ve)[:8]:
             print(f"    #{i} {ten} ({lop}) vào_hữu_hạn={vao_ok} ra_xấu={c}")
+        print(f"  {nhan}: độ lớn theo thứ tự thực thi (20 module đầu) —"
+              " cột |vào| / |ra| là trị tuyệt đối lớn nhất của phần hữu hạn:")
+        for i, ten, lop, lvao, lra, c in moi_cho[:20]:
+            print(f"    #{i:<3} {ten[:52]:<52} ({lop[:18]:<18})"
+                  f" |vào|={lvao:11.4g} |ra|={lra:11.4g} xấu={c}")
 
     print()
     print(f"--- 3. chạy có hook trên {device} ---")
