@@ -207,6 +207,23 @@ Mức kiểm chứng:
   thường — `openviic_test` có 1 ảnh đuôi `.JPG` nên bản cũ chạy được trên Windows mà chết trên
   Linux của Kaggle.
 
+**Hình attention — và một lỗi vẽ làm hình nói sai:**
+
+- `scripts/plot_attention.py` (mảng B) gọi `imshow(m, cmap="jet")` **không truyền `vmin`/`vmax`**,
+  nên matplotlib co giãn từng ô theo min–max của riêng ô đó. Bản đồ attention gần như phẳng vì
+  thế hiện ra thành mảng đỏ/xanh rực rỡ, **trông như** mô hình nhìn chăm chú vào một vùng. Hình
+  cũ sẽ làm người đọc kết luận sai. Đã sửa: chia α cho mức đều rồi dùng thang màu phân kỳ đặt
+  tâm tại 1,0, nên phẳng thì ra màu trung tính. **Cần báo lại cho mảng B.**
+- Đo trên 60 ảnh: attention **có đỉnh thật ở 1–2 token đầu rồi sụp xuống gần như đều** (từ bước
+  4, đỉnh chỉ còn ~1,2× mức đều, entropy chuẩn hóa 0,998–0,999). Đặc trưng CLIP cho bước đầu sắc
+  hơn hẳn `resnet50` (3,55× so với 1,65×).
+- Đã loại trừ hai cách giải thích tầm thường trước khi kết luận: `step()` trả về đúng `alpha`
+  của softmax trên vùng ảnh (không phải đọc nhầm tensor), và đặc trưng ở các vị trí rất khác
+  nhau (cos 0,19–0,39) nên attention có thừa thứ để phân biệt.
+- Hệ quả: sau một hai từ đầu, "LSTM + attention" hoạt động gần như "LSTM trên vector ảnh gộp
+  chung" — **giải thích được RQ1** (hai decoder hòa nhau in-domain trên `resnet50`). Chi tiết ở
+  `docs/hinh_attention.md`.
+
 **Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 

@@ -58,6 +58,24 @@ def upsample(grid: torch.Tensor, size: int) -> np.ndarray:
 
 
 def plot_one(img: Image.Image, words, maps: np.ndarray, out: Path, cols: int = 5):
+    """Vẽ attention với thang màu NEO VÀO MỨC ĐỀU, không để mỗi ô tự co giãn.
+
+    Bản cũ gọi `imshow(m, cmap="jet")` không truyền `vmin`/`vmax`, nên matplotlib co giãn
+    từng ô theo min–max của riêng ô đó. Với bản đồ attention gần như phẳng, việc đó phóng
+    đại chênh lệch cực nhỏ thành mảng đỏ/xanh rực rỡ, khiến hình **trông như** mô hình đang
+    nhìn chăm chú vào một vùng trong khi thực tế nó nhìn gần như đều khắp. Đo trên E1 và E3:
+    entropy chuẩn hóa của α là 0,998 và 0,992 (1,000 = phẳng tuyệt đối).
+
+    Giờ mỗi bản đồ được chia cho giá trị đều (= trung bình của chính nó, vì α cộng lại bằng 1
+    trên T ô nên trung bình theo pixel đúng bằng 1/T). Tỉ số 1,0 = đúng mức đều, và thang màu
+    phân kỳ đặt tâm tại 1,0: **phẳng thì ra màu trung tính**, cao hơn mức đều mới ra đỏ. Hình
+    vì vậy nói đúng mức độ tập trung thật.
+    """
+    from matplotlib.colors import TwoSlopeNorm
+
+    _ti_so = [m / max(float(m.mean()), 1e-12) for m in maps]
+    _dinh = max(float(r.max()) for r in _ti_so) if _ti_so else 2.0
+    _norm = TwoSlopeNorm(vmin=0.0, vcenter=1.0, vmax=max(_dinh, 1.05))
     import matplotlib
 
     matplotlib.use("Agg")
@@ -71,12 +89,16 @@ def plot_one(img: Image.Image, words, maps: np.ndarray, out: Path, cols: int = 5
     axes[0].set_title("ảnh", fontsize=10)
     for k, (w, m) in enumerate(zip(words, maps), start=1):
         axes[k].imshow(img)
-        axes[k].imshow(m, cmap="jet", alpha=0.5, extent=(0, img.width, img.height, 0))
+        axes[k].imshow(m / max(float(m.mean()), 1e-12), cmap="coolwarm", norm=_norm,
+                       alpha=0.55, extent=(0, img.width, img.height, 0))
         axes[k].set_title(w, fontsize=10)
     for ax in axes:
         ax.axis("off")
     fig.tight_layout()
     out.parent.mkdir(parents=True, exist_ok=True)
+    fig.suptitle(
+        f"α so với mức đều (1,0 = đều; trắng = đều, đỏ = cao hơn). "
+        f"Đỉnh của hình này: {_dinh:.2f}× mức đều.", fontsize=9, y=0.995)
     fig.savefig(out, dpi=120)
     plt.close(fig)
 
