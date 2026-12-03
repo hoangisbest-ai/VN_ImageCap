@@ -67,10 +67,28 @@ hiệu ứng vượt mức nhiễu seed (0,19–0,48). Vì vậy mọi số test
 | `openviic_test` | 17,9 | **+1,58 ± 0,20** | **+2,36 ± 0,13** | +0,78 |
 | `xm3600_test` | 18,0 | +0,95 ± 0,29 | +1,08 ± 0,26 | +0,14 |
 
-**Dấu của hiệu ứng đi theo độ dài câu tham chiếu, đơn điệu.** α = 0,8 làm câu sinh ra dài hơn
-(13,87 → 15,06 âm tiết trên `openviic_val`). Tập nào câu tham chiếu ngắn thì câu dài ra làm
-CIDEr **giảm**; tập nào câu dài thì **tăng**. α được chọn trên `openviic_val`, mà OpenViIC có
-câu dài (17,9 âm tiết), nên độ dài sinh ra được căn theo OpenViIC và lệch với hai tập câu ngắn.
+**Dấu của hiệu ứng đi theo độ dài câu tham chiếu, đơn điệu.** α được chọn trên `openviic_val`,
+mà OpenViIC có câu dài, nên độ dài sinh ra được căn theo OpenViIC và lệch với hai tập câu ngắn.
+
+Cơ chế này **đã được đo**, không phải suy luận. Đối chiếu độ dài câu mô hình sinh ra với độ dài
+câu tham chiếu của từng tập (trung bình trên 6 checkpoint, đơn vị: âm tiết):
+
+| Tập test | Tham chiếu | Sinh ở α=0 | Sinh ở α=0,8 | Lệch ở α=0 | Lệch ở α=0,8 | Gần hơn? | ΔCIDEr |
+|---|---|---|---|---|---|---|---|
+| `ktvic_test` | 12,15 | 14,16 | 15,38 | 2,02 | 3,23 | không | −4,23 |
+| `uitviic_test` | 13,30 | 15,40 | 16,58 | 2,10 | 3,28 | không | −1,68 |
+| `openviic_test` | 17,86 | 13,80 | 15,01 | 4,06 | **2,85** | có | +1,84 |
+| `xm3600_test` | 18,01 | 13,16 | 14,49 | 4,85 | **3,52** | có | +0,99 |
+
+**Dấu của ΔCIDEr khớp đúng 4/4 với việc α = 0,8 kéo độ dài sinh ra lại gần hay ra xa độ dài
+tham chiếu.** Ngay ở α = 0, mô hình đã sinh *quá dài* so với `ktvic` (14,16 so với 12,15) và
+`uitviic`, nên kéo dài thêm chỉ làm tệ hơn; ngược lại nó sinh *quá ngắn* so với `openviic`
+(13,80 so với 17,86) và `xm3600`, nên kéo dài là đi đúng hướng.
+
+Một hệ quả đáng đưa vào phần thảo luận: mọi mô hình trong dự án đều **sinh câu ngắn hơn câu
+tham chiếu của OpenViIC** (13,8 so với 17,9 ở α = 0, vẫn còn 15,0 so với 17,9 ở α = 0,8), dù
+được train chính trên OpenViIC. Đây là thiên lệch về độ dài còn tồn, và α chỉ thu hẹp được một
+phần chứ không khử được.
 
 Hai điều rút ra:
 
