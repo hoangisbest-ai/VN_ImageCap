@@ -189,6 +189,94 @@ def encode_in_batches(fn, items, batch_size, label):
     return torch.nn.functional.normalize(arr, p=2, dim=-1)
 
 
+def chan_doan_nan(model, paths, device):
+    """Dò xem NaN trong tháp ảnh của Jina CLIP v2 sinh ra ở đâu.
+
+    Dùng khi `encode_image` trả về toàn NaN mà **không** nêu một exception nào. Chạy một lượt
+    với forward hook trên mọi submodule, rồi báo module đầu tiên có đầu ra không hữu hạn trong
+    khi đầu vào **vẫn còn** hữu hạn — đó là chỗ NaN được sinh, khác với hàng loạt module phía
+    sau chỉ thừa hưởng nó. Chạy lại trên CPU để biết lỗi có phụ thuộc GPU hay không.
+
+    Lý do cần hàm này: ép fp32 (run v14) không sửa được NaN, nên giả thuyết bfloat16-trên-T4
+    đã bị bác bỏ và không nên đoán tiếp. Mảng C giữ quyền sửa file này.
+    """
+    def huu_han(x):
+        if torch.is_tensor(x):
+            return bool(torch.isfinite(x).all())
+        if isinstance(x, (tuple, list)):
+            return all(huu_han(i) for i in x)
+        return True
+
+    def dem_xau(x):
+        if torch.is_tensor(x):
+            return int((~torch.isfinite(x)).sum())
+        if isinstance(x, (tuple, list)):
+            return sum(dem_xau(i) for i in x)
+        return 0
+
+    print()
+    print("--- 1. trọng số và buffer sau khi nạp ---")
+    ds_p = list(model.named_parameters())
+    ds_b = list(model.named_buffers())
+    xau_p = [(n, dem_xau(t)) for n, t in ds_p if not huu_han(t)]
+    xau_b = [(n, dem_xau(t)) for n, t in ds_b if not huu_han(t)]
+    print(f"  {len(ds_p)} tham số ({len(xau_p)} xấu) · {len(ds_b)} buffer ({len(xau_b)} xấu)")
+    for n, c in (xau_p + xau_b)[:25]:
+        print(f"    [XẤU] {n}: {c} phần tử")
+    if not xau_p and not xau_b:
+        print("  tất cả hữu hạn -> NaN sinh trong lúc TÍNH, không phải do nạp trọng số")
+
+    print()
+    print("--- 2. môi trường ---")
+    print(f"  torch {torch.__version__} · cuda {torch.version.cuda}")
+    for ten in ("transformers", "xformers", "flash_attn", "timm", "einops"):
+        try:
+            m = __import__(ten)
+            print(f"  {ten} {getattr(m, '__version__', '?')}")
+        except Exception as e:
+            print(f"  {ten}: KHÔNG CÓ ({type(e).__name__})")
+
+    def chay(mod, nhan):
+        ve, dem = [], {"i": 0}
+
+        def lam_hook(ten):
+            def hook(m, inp, out):
+                dem["i"] += 1
+                if not huu_han(out):
+                    ve.append((dem["i"], ten, type(m).__name__, huu_han(inp), dem_xau(out)))
+            return hook
+
+        hs = [m.register_forward_hook(lam_hook(n or "<root>")) for n, m in mod.named_modules()]
+        try:
+            emb = np.asarray(mod.encode_image(paths))
+            print(f"  {nhan}: đầu ra {emb.shape}, xấu {int((~np.isfinite(emb)).sum())}/{emb.size}")
+        except Exception as e:
+            print(f"  {nhan}: NỔ {type(e).__name__}: {e}")
+        finally:
+            for h in hs:
+                h.remove()
+        if not ve:
+            print(f"  {nhan}: không module nào ra NaN — NaN hẳn sinh ở ngoài submodule"
+                  " (hàm thuần, phép tính trong `encode_image`, hoặc tiền xử lý ảnh)")
+            return
+        sinh = [v for v in ve if v[3]]
+        print(f"  {nhan}: {len(ve)} module ra NaN, {len(sinh)} trong đó ĐẦU VÀO còn hữu hạn"
+              " (= chỗ sinh)")
+        for i, ten, lop, vao_ok, c in (sinh or ve)[:8]:
+            print(f"    #{i} {ten} ({lop}) vào_hữu_hạn={vao_ok} ra_xấu={c}")
+
+    print()
+    print(f"--- 3. chạy có hook trên {device} ---")
+    chay(model, device)
+
+    if device == "cuda":
+        print()
+        print("--- 4. chạy lại trên CPU (cùng trọng số) ---")
+        model.to("cpu")
+        chay(model, "cpu")
+        print("  CPU hữu hạn mà GPU NaN => lỗi kernel/GPU. Cả hai NaN => lỗi mã hoặc trọng số.")
+
+
 def main():
     ap = argparse.ArgumentParser(description="R3: Jina CLIP v2 zero-shot")
     ap.add_argument("--split", required=True, help="openviic_test hoặc xm3600_test")
@@ -196,6 +284,8 @@ def main():
     ap.add_argument("--image-dir", default=None, help="mặc định <data_root>/images/<dataset>")
     ap.add_argument("--out", default=None, help="mặc định runs/R3/results/<split>.json")
     ap.add_argument("--batch-size", type=int, default=32)
+    ap.add_argument("--chan-doan", action="store_true",
+                    help="dò chỗ NaN xuất hiện lần đầu rồi thoát, không tính chỉ số")
     args = ap.parse_args()
 
     dataset = args.split.rsplit("_", 1)[0]
@@ -215,15 +305,15 @@ def main():
     va_clip_loss()   # phải gọi trước from_pretrained, xem docstring
     from transformers import AutoModel
 
-    # `dtype` phải ghi rõ fp32, đừng để mặc định. transformers 5.x đổi mặc định của
+    # `dtype` ghi rõ fp32 chứ đừng để mặc định. transformers 5.x đổi mặc định của
     # `from_pretrained` từ fp32 sang `dtype="auto"`, tức lấy `torch_dtype` trong config của
-    # model — mà config của jina-clip-v2 ghi **bfloat16**. GPU T4 của Kaggle (Turing, sm_75)
-    # không có bfloat16 phần cứng, nên tháp ảnh EVA02 cho ra **toàn NaN** trong khi tháp văn
-    # bản vẫn sống, và t2i R@1 rơi đúng bằng mức ngẫu nhiên mà không một exception nào được
-    # nêu. transformers 4.x mặc định fp32 nên lỗi chỉ xuất hiện sau khi Kaggle nâng lên 5.x.
-    # Trọng số trong checkpoint lưu dạng fp16 (999/999 tensor là F16) nên mở ra fp32 không
-    # mất mát gì; chọn fp32 chứ không fp16 vì EVA02 vốn tràn số ở fp16 — đó đúng là lý do
-    # Jina phát hành model ở bf16.
+    # model — mà config của jina-clip-v2 ghi `bfloat16`, còn T4 của Kaggle (sm_75) không có
+    # bfloat16 phần cứng. Trọng số trong checkpoint lưu fp16 (999/999 tensor là `F16`) nên mở
+    # ra fp32 không mất mát gì, và fp32 tránh được chuyện EVA02 tràn số ở fp16.
+    #
+    # LƯU Ý: ép fp32 **không** sửa được lỗi tháp ảnh ra NaN. Run v14 chạy đúng fp32
+    # (`dtype=torch.float32` in ra trong log) mà vẫn NaN 16384/16384 phần tử ở lô đầu. Giữ
+    # fp32 vì nó đúng, nhưng nguyên nhân NaN nằm ở chỗ khác — chạy `--chan-doan` để dò.
     model = AutoModel.from_pretrained(MODEL_ID, trust_remote_code=True, dtype=torch.float32)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     # `.float()` là lưới an toàn: transformers 5.x đổi tên tham số `torch_dtype` -> `dtype`,
@@ -241,6 +331,10 @@ def main():
             co_bf16 = torch.cuda.is_bf16_supported()
         print(f"  GPU: {torch.cuda.get_device_name(0)} · bf16 phần cứng: {co_bf16}")
     assert dtype_thuc == torch.float32, f"model phải ở fp32, đang là {dtype_thuc}"
+
+    if args.chan_doan:
+        chan_doan_nan(model, paths[:2], device)
+        return
 
     image_emb = encode_in_batches(model.encode_image, paths, args.batch_size, "ảnh")
     text_emb = encode_in_batches(model.encode_text, captions, args.batch_size * 8, "câu")
