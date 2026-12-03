@@ -99,6 +99,13 @@ Mức kiểm chứng:
   `COMMIT.txt`), giữ nguyên đường clone cho người chạy từ UI.
 - Khi tạo dataset, Kaggle **tự giải nén** tarball và **chuyển file dạng bảng sang CSV** nếu
   thiếu cờ `-t` — cờ này bắt buộc, không thì `data/splits/*.txt` và `artifacts/*.json` hỏng.
+- Hệ quả của việc tự giải nén: **tarball phải có file ở gốc, tuyệt đối không thêm prefix.**
+  Kaggle đã bọc sẵn một lớp thư mục `repo/`, nên `git archive --prefix=repo/` tạo ra
+  `/kaggle/input/vicap-code/repo/repo/src` và notebook chết ở `assert os.path.isdir("src")`.
+  Đúng là `git archive --format=tar.gz -o repo.tar.gz HEAD`, không có `--prefix`. Lỗi này tốn
+  **174 phút** hàng chờ để phát hiện, vì nó chỉ lộ ra khi run thật sự được cấp máy. Kiểm trước
+  khi push bằng `tar -tzf repo.tar.gz | awk -F/ '{print $1}' | sort -u` (phải thấy `src`,
+  `scripts`), và sau khi push bằng `kaggle datasets files <slug>` (phải thấy `repo/src/...`).
 - **Hàng chờ GPU áp đảo thời gian tính toán.** Run E4 mất 155 phút tính từ lúc push, nhưng
   mốc thời gian trong log kernel cho thấy nó chỉ chạy **10 phút** — 145 phút còn lại là xếp
   hàng. Nên dồn tối đa việc vào mỗi lần push thay vì push nhiều lần ngắn. Hiện `jobs` trong
