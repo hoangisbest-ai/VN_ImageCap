@@ -173,7 +173,16 @@ def encode_in_batches(fn, items, batch_size, label):
     for start in range(0, len(items), batch_size):
         chunk = items[start : start + batch_size]
         emb = fn(chunk)
-        out.append(emb if isinstance(emb, np.ndarray) else np.asarray(emb))
+        emb = emb if isinstance(emb, np.ndarray) else np.asarray(emb)
+        # Chặn tại lô hỏng đầu tiên. Cổng `kiem_embedding` chỉ bắt được sau khi đã mã hóa
+        # xong toàn bộ, nên lần chạy v13 tốn 116 phút mới nói được điều mà lô đầu đã biết.
+        if not np.isfinite(emb).all():
+            raise RuntimeError(
+                f"{label}: lô tại vị trí {start} ra NaN/inf "
+                f"({int((~np.isfinite(emb)).sum())}/{emb.size} phần tử). Nguyên nhân thường"
+                " gặp là model nạp ở bfloat16 trên GPU không hỗ trợ bf16 — xem chú thích ở"
+                " chỗ gọi `from_pretrained`.")
+        out.append(emb)
         print(f"  {label}: {min(start + batch_size, len(items))}/{len(items)}", end="\r")
     print()
     arr = torch.from_numpy(np.concatenate(out)).float()
@@ -206,12 +215,32 @@ def main():
     va_clip_loss()   # phải gọi trước from_pretrained, xem docstring
     from transformers import AutoModel
 
-    model = AutoModel.from_pretrained(MODEL_ID, trust_remote_code=True)
-    model = model.eval().to("cuda" if torch.cuda.is_available() else "cpu")
+    # `dtype` phải ghi rõ fp32, đừng để mặc định. transformers 5.x đổi mặc định của
+    # `from_pretrained` từ fp32 sang `dtype="auto"`, tức lấy `torch_dtype` trong config của
+    # model — mà config của jina-clip-v2 ghi **bfloat16**. GPU T4 của Kaggle (Turing, sm_75)
+    # không có bfloat16 phần cứng, nên tháp ảnh EVA02 cho ra **toàn NaN** trong khi tháp văn
+    # bản vẫn sống, và t2i R@1 rơi đúng bằng mức ngẫu nhiên mà không một exception nào được
+    # nêu. transformers 4.x mặc định fp32 nên lỗi chỉ xuất hiện sau khi Kaggle nâng lên 5.x.
+    # Trọng số trong checkpoint lưu dạng fp16 (999/999 tensor là F16) nên mở ra fp32 không
+    # mất mát gì; chọn fp32 chứ không fp16 vì EVA02 vốn tràn số ở fp16 — đó đúng là lý do
+    # Jina phát hành model ở bf16.
+    model = AutoModel.from_pretrained(MODEL_ID, trust_remote_code=True, dtype=torch.float32)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    # `.float()` là lưới an toàn: transformers 5.x đổi tên tham số `torch_dtype` -> `dtype`,
+    # nên ở một phiên bản khác tham số trên có thể bị bỏ qua **im lặng** thay vì báo lỗi.
+    model = model.eval().float().to(device)
     cfg = getattr(model, "config", None)
+    dtype_thuc = next(model.parameters()).dtype
     print(f"  model: {type(model).__name__} · truncate_dim="
           f"{getattr(cfg, 'truncate_dim', '?')} · "
-          f"projection_dim={getattr(cfg, 'projection_dim', '?')}")
+          f"projection_dim={getattr(cfg, 'projection_dim', '?')} · dtype={dtype_thuc}")
+    if device == "cuda":
+        try:   # torch mới thêm `including_emulation`, mặc định True -> T4 cũng trả True
+            co_bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+        except TypeError:
+            co_bf16 = torch.cuda.is_bf16_supported()
+        print(f"  GPU: {torch.cuda.get_device_name(0)} · bf16 phần cứng: {co_bf16}")
+    assert dtype_thuc == torch.float32, f"model phải ở fp32, đang là {dtype_thuc}"
 
     image_emb = encode_in_batches(model.encode_image, paths, args.batch_size, "ảnh")
     text_emb = encode_in_batches(model.encode_text, captions, args.batch_size * 8, "câu")

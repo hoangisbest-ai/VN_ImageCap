@@ -7,7 +7,7 @@ Chiều ảnh → chữ (`i2t`) được đo kèm để tham khảo, **không ph
 |---|---|---|
 | R1 | Zero-shot, OpenCLIP `xlm-roberta-base-ViT-B-32` | xong |
 | R2 | Tinh chỉnh LiT nhánh văn bản bằng InfoNCE, nhánh ảnh khóa | xong |
-| R3 | Zero-shot Jina CLIP v2 (mốc so sánh mạnh) | **chưa có kết quả hợp lệ** |
+| R3 | Zero-shot Jina CLIP v2 (mốc so sánh mạnh) | **chưa có kết quả hợp lệ**; đã tìm ra nguyên nhân, đang chạy lại |
 
 ## R1 → R2: tinh chỉnh LiT có hiệu quả, đúng ở chiều cần thiết
 
@@ -104,10 +104,51 @@ test** đúng theo cách Jina mở ảnh: `openviic_test` có đúng 3 ảnh c�
 `00000001010`, `00000005095` — cùng 3 ảnh cho đặc trưng vector 0 ở G2), cả 3 cứu được bằng cờ
 trên; `xm3600_test` sạch hoàn toàn, 3.600/3.600 ảnh mở được. Không còn ảnh nào chặn đường.
 
-Nguyên nhân embedding **vô nghĩa** (khác với ba lỗi chết máy ở trên) **vẫn chưa xác định**. Đã loại trừ bằng cách đọc mã remote: thứ
-tự đầu ra (Jina sắp lại theo độ dài rồi đảo ngược, phần đảo ngược đúng), chuẩn hóa L2 (bật sẵn),
-hình dạng trả về, và định hướng ma trận `sim[câu, ảnh]` (giống hệt R1 đang cho số hợp lý).
-Lần chạy tới sẽ tự in chẩn đoán nên không cần đoán thêm.
+## Vì sao embedding vô nghĩa: nạp bfloat16 trên GPU không có bfloat16
+
+Lần chạy v13 đi hết cả hai tập (ảnh cắt cụt và đuôi `.JPG` đã vá xong) và cổng `kiem_embedding`
+in ra câu trả lời:
+
+| | `xm3600_test` | `openviic_test` |
+|---|---|---|
+| độ lệch chuẩn theo chiều — **ảnh** | **nan** | **nan** |
+| độ lệch chuẩn theo chiều — câu | 0,0224 | 0,0212 |
+| cos trung bình giữa các câu khác nhau | 0,2724 | 0,3536 |
+
+Tháp văn bản hoàn toàn bình thường, **tháp ảnh ra NaN sạch**. Chuỗi nguyên nhân gồm ba mắt, mỗi
+mắt tự nó vô hại:
+
+1. `config.json` của jina-clip-v2 ghi `torch_dtype: "bfloat16"`.
+2. **transformers 5.x đổi mặc định** của `from_pretrained` từ fp32 sang `dtype="auto"`, tức lấy
+   luôn dtype ghi trong config. Bản 4.x luôn nạp fp32, nên lỗi chỉ xuất hiện sau khi Kaggle nâng
+   lên 5.20.2 — mã không đổi một dòng nào.
+3. GPU Kaggle là **T4 (Turing, sm_75), không có bfloat16 phần cứng**.
+
+Tháp ảnh EVA02 sâu hơn nên tràn số trước; tháp văn bản XLM-RoBERTa chịu được. Và vì NaN **không
+phải** exception, `argsort` vẫn chạy và vẫn trả về một thứ tự nào đó, nên R@1 = mức ngẫu nhiên
+trông y như một kết quả thật. Đây đúng là bẫy "nuốt lỗi" mà `CLAUDE.md` cảnh báo, ở dạng nguy
+hiểm nhất: không có lỗi nào được nêu, chỉ có số vô nghĩa đã được định dạng sẵn thành kết quả.
+
+Đã vá ba chỗ:
+
+- **Ghi rõ `dtype=torch.float32`** khi gọi `from_pretrained`, kèm `.float()` làm lưới an toàn —
+  transformers 5.x đổi tên tham số `torch_dtype` → `dtype`, nên tham số sai tên bị **bỏ qua im
+  lặng** chứ không báo lỗi. Trọng số trong checkpoint lưu dạng fp16 (999/999 tensor là `F16`) nên
+  mở ra fp32 không mất mát gì. Chọn fp32 chứ không fp16 vì EVA02 vốn tràn số ở fp16 — đó đúng là
+  lý do Jina phát hành model ở bf16.
+- **Kiểm `np.isfinite` ngay trong `encode_in_batches`.** v13 mã hóa xong 5.601 ảnh và 17.351 câu
+  rồi mới báo điều mà lô 32 ảnh đầu tiên đã biết; 116 phút cho một kết luận có sẵn ở giây thứ ba.
+- **In dtype thật của tham số và `is_bf16_supported(including_emulation=False)`** vào log, để lần
+  sau nhìn log là thấy ngay thay vì phải suy luận.
+
+R1 và R2 **không** bị ảnh hưởng: cả hai nạp model qua `open_clip.create_model_and_transforms`,
+hàm này không đọc config của HuggingFace và mặc định fp32. `scripts/retrieval_r3.py` là chỗ duy
+nhất trong repo gọi `from_pretrained`, nên vùng phơi nhiễm đúng bằng một dòng.
+
+Các giả thuyết đã loại trừ trước đó bằng cách đọc mã remote, nay ghi lại cho đủ: thứ tự đầu ra
+(Jina sắp lại theo độ dài rồi đảo ngược, phần đảo ngược đúng), chuẩn hóa L2 (bật sẵn), hình dạng
+trả về, và định hướng ma trận `sim[câu, ảnh]` (giống hệt R1 đang cho số hợp lý). Không mắt nào
+trong số đó là nguyên nhân.
 
 **RQ5 trả lời được mà không cần R3**: R1 là mốc zero-shot, R2 là đóng góp chính và hơn R1 rõ
 rệt ở chiều cần thiết trên cả hai tập. R3 chỉ là mốc so sánh mạnh để đối chiếu.

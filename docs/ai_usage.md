@@ -106,6 +106,16 @@ Mức kiểm chứng:
   **174 phút** hàng chờ để phát hiện, vì nó chỉ lộ ra khi run thật sự được cấp máy. Kiểm trước
   khi push bằng `tar -tzf repo.tar.gz | awk -F/ '{print $1}' | sort -u` (phải thấy `src`,
   `scripts`), và sau khi push bằng `kaggle datasets files <slug>` (phải thấy `repo/src/...`).
+- **Nâng cấp thư viện phía Kaggle đổi dtype mặc định, và nó thất bại thành NaN chứ không thành
+  lỗi.** transformers 5.x đổi mặc định của `from_pretrained` từ fp32 sang `dtype="auto"`, tức
+  **lấy luôn `torch_dtype` ghi trong config của model**. Config của jina-clip-v2 ghi `bfloat16`,
+  còn GPU T4 của Kaggle (Turing, sm_75) không có bfloat16 phần cứng → tháp ảnh EVA02 ra toàn NaN
+  trong khi tháp văn bản vẫn sống. `argsort` trên NaN không raise, nên R@1 rơi đúng mức ngẫu
+  nhiên và trông như một kết quả thật. Bài học chung: khi dùng `trust_remote_code` trên hạ tầng
+  mình không kiểm soát phiên bản, **ghi rõ `dtype=`** thay vì nhận mặc định, và **kiểm
+  `np.isfinite` ngay lô đầu tiên** — cổng kiểm cuối pipeline bắt đúng lỗi này nhưng tốn 116 phút
+  mới nói được điều mà lô 32 ảnh đầu đã biết. Thêm nữa, v5 đổi tên `torch_dtype` → `dtype`, nên
+  tham số sai tên bị bỏ qua **im lặng**; `.float()` sau khi nạp là lưới an toàn rẻ.
 - **Hàng chờ GPU áp đảo thời gian tính toán.** Run E4 mất 155 phút tính từ lúc push, nhưng
   mốc thời gian trong log kernel cho thấy nó chỉ chạy **10 phút** — 145 phút còn lại là xếp
   hàng. Nên dồn tối đa việc vào mỗi lần push thay vì push nhiều lần ngắn. Hiện `jobs` trong
