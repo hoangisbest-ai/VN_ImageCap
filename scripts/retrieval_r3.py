@@ -126,10 +126,36 @@ def kiem_embedding(image_emb, text_emb, txt2img, n_images):
     print(f"  cos trung bình giữa các câu khác nhau: {ngoai_cheo_cau:.4f}")
     print(f"  cos cặp ĐÚNG {khop:.4f}  vs  cặp bất kỳ {sim.mean():.4f}")
 
+    # Ma trận 5x5 của 5 cặp (ảnh, câu của chính nó) đầu tiên. Nếu đường chéo KHÔNG trội thì
+    # lỗi nằm ở cách dùng model hoặc ở việc hai tháp không cùng không gian, chứ không phải ở
+    # quy mô dữ liệu — phân biệt được hai khả năng đó mà không cần đoán.
+    dau = []
+    for j in range(min(5, n)):
+        i = next((k for k, v in enumerate(txt2img) if int(v) == j), None)
+        if i is not None:
+            dau.append((i, j))
+    if len(dau) >= 2:
+        print("  ma trận cos 5x5 (hàng = câu, cột = ảnh của chính câu đó; "
+              "đường chéo phải trội):")
+        for i, _ in dau:
+            print("    " + " ".join(f"{sim[i, j]:+7.4f}" for _, j in dau))
+        cheo = sum(sim[i, j] for i, j in dau) / len(dau)
+        ngoai = (sum(sim[i, j2] for i, _ in dau for _, j2 in dau) - cheo * len(dau))
+        ngoai = ngoai / max(len(dau) * (len(dau) - 1), 1)
+        print(f"    đường chéo {cheo:+.4f} vs ngoài đường chéo {ngoai:+.4f}")
+
     if ngoai_cheo_anh > 0.99 or ngoai_cheo_cau > 0.99:
         raise SystemExit("Embedding gần như giống nhau hết — model không mã hóa được đầu vào")
-    if khop <= sim.mean():
-        raise SystemExit("Cặp đúng không giống nhau hơn cặp bất kỳ — embedding vô nghĩa")
+    # So thô "khớp > trung bình" là KHÔNG đủ: với embedding ngẫu nhiên, cặp đúng vẫn có thể
+    # tình cờ cao hơn trung bình một chút. Phải đòi một biên đáng kể so với độ phân tán của
+    # chính ma trận tương đồng — đại lượng này không phụ thuộc thang đo.
+    bien = float(khop - sim.mean())
+    phan_tan = float(sim.std())
+    print(f"  biên của cặp đúng: {bien:+.4f} = {bien / max(phan_tan, 1e-8):.2f}× độ phân tán")
+    if bien < 0.5 * phan_tan:
+        raise SystemExit(
+            f"Cặp đúng chỉ hơn cặp bất kỳ {bien:.4f} ({bien / max(phan_tan, 1e-8):.2f}× độ "
+            "phân tán) — embedding không mang thông tin ghép cặp")
     return sim, ngau_nhien
 
 
@@ -174,6 +200,10 @@ def main():
 
     model = AutoModel.from_pretrained(MODEL_ID, trust_remote_code=True)
     model = model.eval().to("cuda" if torch.cuda.is_available() else "cpu")
+    cfg = getattr(model, "config", None)
+    print(f"  model: {type(model).__name__} · truncate_dim="
+          f"{getattr(cfg, 'truncate_dim', '?')} · "
+          f"projection_dim={getattr(cfg, 'projection_dim', '?')}")
 
     image_emb = encode_in_batches(model.encode_image, paths, args.batch_size, "ảnh")
     text_emb = encode_in_batches(model.encode_text, captions, args.batch_size * 8, "câu")
