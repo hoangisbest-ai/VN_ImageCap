@@ -93,7 +93,18 @@ có lỗi nào được báo, chỉ có số vô nghĩa trông như kết quả.
   trên Windows (không phân biệt hoa thường) nhưng **không** trên Linux của Kaggle — đó là lý do
   R3 trên `openviic_test` chết, trong khi `xm3600_test` (toàn `.jpg`) chạy qua.
 
-Nguyên nhân embedding vô nghĩa **vẫn chưa xác định**. Đã loại trừ bằng cách đọc mã remote: thứ
+**Lần thứ ba (v11) chết vì một nguyên nhân khác hẳn: JPEG bị cắt cụt.** Lỗi là
+`OSError: image file is truncated (155 bytes not processed)` ở ảnh `00000001010`. Mã remote của
+Jina tự gọi `Image.open(img).convert("RGB")` bên trong `encode_image`, nên không chặn được từ
+phía ta ngoài cờ toàn cục `ImageFile.LOAD_TRUNCATED_IMAGES = True` (đã thêm vào đầu
+`scripts/retrieval_r3.py`).
+
+Ba lần chạy, mỗi lần chết vì một ảnh khác nhau, nên lần này đã **quét trước toàn bộ cả hai tập
+test** đúng theo cách Jina mở ảnh: `openviic_test` có đúng 3 ảnh cắt cụt (`00000000768`,
+`00000001010`, `00000005095` — cùng 3 ảnh cho đặc trưng vector 0 ở G2), cả 3 cứu được bằng cờ
+trên; `xm3600_test` sạch hoàn toàn, 3.600/3.600 ảnh mở được. Không còn ảnh nào chặn đường.
+
+Nguyên nhân embedding **vô nghĩa** (khác với ba lỗi chết máy ở trên) **vẫn chưa xác định**. Đã loại trừ bằng cách đọc mã remote: thứ
 tự đầu ra (Jina sắp lại theo độ dài rồi đảo ngược, phần đảo ngược đúng), chuẩn hóa L2 (bật sẵn),
 hình dạng trả về, và định hướng ma trận `sim[câu, ảnh]` (giống hệt R1 đang cho số hợp lý).
 Lần chạy tới sẽ tự in chẩn đoán nên không cần đoán thêm.
