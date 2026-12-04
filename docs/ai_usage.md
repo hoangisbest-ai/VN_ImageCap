@@ -135,6 +135,12 @@ Mức kiểm chứng:
   điểm, không phải 5. Tôi đã nhận xét "thấp hơn tôi dự đoán nhiều" rồi **đi tìm một phép đo khác
   thay vì hỏi vì sao giả thuyết dự đoán sai**. Đó đúng là lỗi đã mắc với giả thuyết bf16 ở trên,
   và lần này tôi mắc lại dù vừa viết nó ra.
+  Khi đo lại cho đúng thì khoảng cách 5 điểm đó có nguyên nhân khác và kiểm được dứt khoát:
+  trên 1741/2001 ảnh mà **không** tokenizer nào sinh `<unk>`, cả ba cho **đúng cùng một điểm,
+  249,54, giống đến hai chữ số**. Toàn bộ chênh lệch là do tỉ lệ OOV (bpe 0,00 % · syllable
+  0,53 % · word 1,07 %), và lựa chọn tokenizer không làm đổi mặt phẳng chấm điểm chút nào. Đây
+  mới là điều đáng nói với mảng A cho RQ4: E9 (BPE) có sẵn lợi thế ~10 CIDEr ở mức trần so với
+  E8, trước khi mô hình học gì.
   Quy tắc rút ra, cụ thể hơn "hãy đo": **đo ở đúng mặt phân cách mà kết luận nói về.** Kết luận
   là về *điểm số*, nên phép đo phải đi qua hàm tính điểm; đo `decode(encode(x)) == x` trên chuỗi
   thô là đo một mặt phân cách khác. Và khi một phép đo không khớp giả thuyết, đó là dữ liệu cần
