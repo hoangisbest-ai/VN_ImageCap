@@ -112,9 +112,21 @@ Mức kiểm chứng:
   `dtype="auto"` nên lấy luôn dtype đó; T4 của Kaggle (sm_75) không có bf16 phần cứng. Cả ba mắt
   **đều đúng** và khớp triệu chứng — nhưng ép `dtype=torch.float32` rồi NaN **vẫn y nguyên**.
   Chỗ sai nằm ở bước "ba mắt đều đúng nên kết luận đúng": chưa ai đo xem bỏ mắt thứ ba thì NaN
-  có mất không. Cách làm đúng là **dò nơi NaN được sinh** (forward hook mọi submodule, tìm module
-  đầu tiên có đầu ra NaN mà đầu vào còn hữu hạn) và **đối chứng CPU–GPU cùng trọng số**, chứ
-  không phải suy luận thêm một vòng. Đã đóng vào `retrieval_r3.py --chan-doan`.
+  có mất không. Về sau còn lộ ra nó sai cả ở **cơ chế**: bf16 có *cùng* dải số mũ với fp32, nên
+  chưa bao giờ có thể là nguyên nhân của một lỗi tràn số.
+- **Nguyên nhân thật tìm được bằng phép đo, không bằng suy luận**, và nó cần đúng *hai* phép đo
+  mà vòng trước còn thiếu. (a) Forward hook mọi submodule, báo module đầu tiên có đầu ra xấu mà
+  **đầu vào còn lành** — tách chỗ *sinh* lỗi khỏi 456 module chỉ *thừa hưởng*; cộng đối chứng
+  CPU–GPU cùng trọng số để loại giả thuyết kernel. (b) Đo **độ lớn**, không chỉ `isfinite`: rope
+  trả ra 2,3e38, vẫn hữu hạn nên vòng (a) không thấy gì, mà đã đủ làm `q @ k.T` tràn fp32 (trần
+  3,4e38) rồi softmax ra NaN. Nguyên nhân gốc là transformers 5.x gọi `torch.empty_like` lên mọi
+  buffer `persistent=False` rồi bỏ qua khởi tạo lại (#43950, #48892), nên hai bảng cos/sin của
+  rope nhận bộ nhớ chưa khởi tạo. Đã đóng vào `retrieval_r3.py --chan-doan`.
+- **Manh mối đúng từng bị gạt đi vì trông như nhiễu.** Lần chẩn đoán đầu đã in ra "124 buffer,
+  96 xấu", toàn bộ là `lora_dropout_mask` của tháp văn bản. Tôi xếp nó vào loại vô hại vì tháp
+  văn bản vẫn chạy tốt — mà đó chính là **cùng một bug**, chỉ tình cờ vô hại ở chỗ đó do `eval()`
+  tắt dropout. Bài học: khi một phép đo báo bất thường ở chỗ "không liên quan", hãy hỏi *cơ chế
+  nào gây ra nó* trước khi gạt sang bên.
 - **Để chẩn đoán được rẻ thì phải chặn sớm, không phải chặn đúng.** Cổng `kiem_embedding` ở cuối
   pipeline bắt đúng lỗi NaN này, nhưng chỉ sau khi đã mã hóa 5.601 ảnh và 17.351 câu: **116
   phút** cho một kết luận mà lô 32 ảnh đầu đã biết ở giây thứ ba. Thêm `np.isfinite` ngay trong
