@@ -122,6 +122,23 @@ Mức kiểm chứng:
   3,4e38) rồi softmax ra NaN. Nguyên nhân gốc là transformers 5.x gọi `torch.empty_like` lên mọi
   buffer `persistent=False` rồi bỏ qua khởi tạo lại (#43950, #48892), nên hai bảng cos/sin của
   rope nhận bộ nhớ chưa khởi tạo. Đã đóng vào `retrieval_r3.py --chan-doan`.
+- **Cùng một kiểu sai, lặp lại lần thứ hai: kiểm chứng từng mắt nhưng bỏ qua mắt quyết định.**
+  Tôi báo cho mảng A một "lỗi chặn" trước khi chạy E8: `WordTokenizer.decode` trả từ ghép nối
+  bằng `_` (`phụ_nữ`), còn câu tham chiếu không có dấu `_` nào, nên 81% câu sẽ không khớp được và
+  RQ4 sẽ ra kết luận sai. Bốn mắt đều đúng và tôi đã đo từng mắt: 925/2435 token có `_`; 0/4000
+  tham chiếu có `_`; `decode` đúng là phát ra `_`; `word.py` không có chỗ nào thay thế. **Nhưng
+  kết luận sai**, vì tôi chưa kiểm cái mà *hàm chấm điểm* thực sự nhận: `caption_metrics` dòng
+  21–22 gọi `normalize()` lên **cả hai phía**, và `normalize()` đã đổi `_` thành dấu cách. Không
+  có lỗi nào.
+  Điều đáng nói là **tôi đã có sẵn số liệu bác bỏ nó**: phép đo mức trần cho `tok_word` 237,36 so
+  với `tok_syllable` 242,36 — nếu `_` thật sự phá mọi n-gram thì khoảng cách phải là hàng trăm
+  điểm, không phải 5. Tôi đã nhận xét "thấp hơn tôi dự đoán nhiều" rồi **đi tìm một phép đo khác
+  thay vì hỏi vì sao giả thuyết dự đoán sai**. Đó đúng là lỗi đã mắc với giả thuyết bf16 ở trên,
+  và lần này tôi mắc lại dù vừa viết nó ra.
+  Quy tắc rút ra, cụ thể hơn "hãy đo": **đo ở đúng mặt phân cách mà kết luận nói về.** Kết luận
+  là về *điểm số*, nên phép đo phải đi qua hàm tính điểm; đo `decode(encode(x)) == x` trên chuỗi
+  thô là đo một mặt phân cách khác. Và khi một phép đo không khớp giả thuyết, đó là dữ liệu cần
+  giải thích, không phải phép đo cần thay.
 - **Manh mối đúng từng bị gạt đi vì trông như nhiễu.** Lần chẩn đoán đầu đã in ra "124 buffer,
   96 xấu", toàn bộ là `lora_dropout_mask` của tháp văn bản. Tôi xếp nó vào loại vô hại vì tháp
   văn bản vẫn chạy tốt — mà đó chính là **cùng một bug**, chỉ tình cờ vô hại ở chỗ đó do `eval()`
