@@ -83,6 +83,12 @@ Hai cách giải thích tầm thường khác cũng đã loại:
   (`resnet50`), 0,33 (`clip_b32`), 0,39 (`clip_b16`) — các vùng rất khác nhau, attention có thừa
   thứ để phân biệt mà vẫn chọn gần như đều.
 
+## Nửa sau của câu chuyện: Transformer thì không sụp
+
+Đo cùng cách, cùng encoder `clip_b32`, cùng 60 ảnh: cross-attention của E4 giữ **8,37× mức đều**
+(entropy 0,775) ở bước ≥ 4, chỗ mà LSTM đã về 1,17× (entropy 0,998). Đó là lời giải cơ chế cho
+RQ2 — chi tiết ở [cross_attention.md](cross_attention.md).
+
 ## Hệ quả cho báo cáo
 
 Với phần lớn độ dài câu, vector ngữ cảnh `z = Σ αᵢ·encᵢ` ≈ **trung bình của toàn bộ đặc trưng

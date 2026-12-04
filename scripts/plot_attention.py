@@ -1,4 +1,8 @@
-"""Vẽ bản đồ attention của LSTM phủ lên ảnh (HUONG_DAN_B ngày 13-14).
+"""Vẽ bản đồ attention phủ lên ảnh (HUONG_DAN_B ngày 13-14; cross-attention: PLAN dòng 88).
+
+Dùng được cho cả hai decoder: alpha của LSTM + attention, và cross-attention lớp cuối của
+Transformer (đã trung bình theo head trong `TransformerDecoder.step`). Tên file mang tiền tố
+`attn_lstm_` hoặc `attn_xattn_` theo `model.type` để hai bộ hình không trộn vào nhau.
 
 python scripts/plot_attention.py --ckpt runs/E1_s1/best.pt --dataset ktvic --image-dir <thư mục ảnh> \
     --image-ids 000123 000456 [--feat-root <feat_root>] [--out report/figures]
@@ -163,7 +167,12 @@ def main():
     for image_id, ids, alpha in zip(args.image_ids, seqs, attns):
         words = [tok.decode([int(i)]) for i in ids]
         img = tf(Image.open(find_image(Path(args.image_dir), image_id)).convert("RGB"))
-        out = Path(args.out) / f"attn_lstm_{run}_{image_id}.png"
+        # Tiền tố theo loại decoder, đừng hardcode "lstm": cùng script này vẽ được cả
+        # cross-attention của Transformer (`step()` của nó trả alpha cùng dạng [B, T]),
+        # và PLAN dòng 88 giao phần cross-attention cho mảng C. Đặt tên sai thì hai bộ
+        # hình trộn vào nhau trong report/figures/ mà không phân biệt được.
+        kieu = "xattn" if cfg["model"].get("type") == "transformer" else "lstm"
+        out = Path(args.out) / f"attn_{kieu}_{run}_{image_id}.png"
         dinh = plot_one(img, words, upsample(attention_grid(alpha), img.width), out)
         # In cả đỉnh ra log, đừng để con số chỉ nằm trong ảnh: có nó mới kiểm lại được.
         print(f"{out}: đỉnh {dinh:.2f}× mức đều | {' '.join(words)}")
