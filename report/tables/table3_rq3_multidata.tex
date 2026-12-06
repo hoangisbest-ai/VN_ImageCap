@@ -1,0 +1,16 @@
+% Sinh tự động bởi scripts/make_tables.py, không sửa tay.
+\begin{table}[htbp]
+\centering
+\caption{Ảnh hưởng của dữ liệu huấn luyện (E4, E6, E7, beam=3).}
+\label{tab:rq3_multidata}
+\begin{tabular}{llrrrrrr}
+\toprule
+Thí nghiệm & Tập kiểm thử & BLEU-1 & BLEU-2 & BLEU-3 & BLEU-4 & CIDEr & ROUGE-L \\
+\midrule
+E4 & openviic\_test & 70.11 $\pm$ 0.50 & 54.81 $\pm$ 0.26 & 42.17 $\pm$ 0.27 & 31.96 $\pm$ 0.32 & 55.87 $\pm$ 0.51 & 45.70 $\pm$ 0.16 \\
+E4 & xm3600\_test & 38.34 $\pm$ 0.39 & 23.16 $\pm$ 0.19 & 14.42 $\pm$ 0.09 & 8.98 $\pm$ 0.06 & 29.86 $\pm$ 0.56 & 28.09 $\pm$ 0.22 \\
+E4 & ktvic\_test & 50.58 $\pm$ 1.11 & 37.01 $\pm$ 0.65 & 27.20 $\pm$ 0.24 & 20.18 $\pm$ 0.24 & 63.90 $\pm$ 2.67 & 42.00 $\pm$ 0.81 \\
+E4 & uitviic\_test & 31.80 $\pm$ 0.75 & 21.25 $\pm$ 0.69 & 14.74 $\pm$ 0.72 & 9.47 $\pm$ 0.44 & 14.69 $\pm$ 0.97 & 31.94 $\pm$ 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
