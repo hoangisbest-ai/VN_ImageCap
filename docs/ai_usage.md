@@ -296,4 +296,56 @@ thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 
 ## Mảng B — Đặc trưng ảnh, LSTM, COCO-vi
 
-*(người phụ trách tự điền)*
+Công cụ: Claude Code (Claude Opus 5.5), 2026-11-28 → 2026-12-07. Mọi commit có mã do AI sinh
+đều ghi `Co-Authored-By: Claude Opus 5.5` (23a04c9, bbecdb5, 6a0183c, 064cbe5, 732544c, facb334,
+8639423). Train và trích đặc trưng chạy trên Kaggle (T4) do người phụ trách tự bấm chạy; AI không
+có quyền vào Kaggle, chỉ đọc log và file kết quả người phụ trách tải về.
+
+### Mã — mức A
+
+Test chạy lại ngày 2026-12-07 ở local (CPU, `pytest` 9.2): 19 qua, 1 bỏ qua
+(`test_clip_hook_matches_pooled` cần `open_clip` và tải trọng số, không cài ở local).
+
+| Tệp | Nội dung AI sinh | Người kiểm chứng thế nào |
+|---|---|---|
+| `scripts/extract_features.py` | Trích đặc trưng G2 (resnet50, clip_b32 + pooled, clip_b16), ghi memmap fp16, chạy tiếp được, ghi 0 cho ảnh hỏng | 2 test trong `tests/test_features.py`; trên Kaggle: shape đúng G2 cho 4 bộ + COCO (118.287 ảnh, 0 lỗi); 3 ảnh `openviic_test` không đọc được, ghi 0 và đã báo A |
+| `src/models/lstm_attention.py` | LSTM + attention cộng, cổng β, h0/c0 từ trung bình đặc trưng, doubly stochastic | 3 test trong `tests/test_lstm.py`: `step` khớp `forward` (≤ 1e-4), α cộng bằng 1, pad cuối câu không đổi kết quả |
+| `src/data/caption_dataset.py` | `CaptionDataset` theo G4 | 3 test trong `tests/test_dataset.py` |
+| `src/train.py` | Vòng train G7: AMP, plateau / warmup_cosine, early stopping theo CIDEr val, `--resume`, `init_from` | Cổng overfit 1 batch đạt; E1, E3, E6, E7 train hết trên Kaggle; `init_from` dùng thật ở E6 (nạp `best.pt` của E7, đã kiểm trọng số nạp đúng). `--resume` chưa phải dùng |
+| `configs/E1.yaml`, `E3.yaml`, `E6.yaml`, `E6_seed2.yaml`, `E7.yaml` | Toàn bộ | Đối chiếu siêu tham số với `HUONG_DAN_B`; E3 khác E1 đúng một dòng encoder; E6 lr = 1/4 lr của E4 |
+| `notebooks/kaggle_b.ipynb` | Notebook mỏng: check / extract / overfit / train / eval, tự dò đường dẫn | Chạy thật trên Kaggle cho mọi thí nghiệm của mảng B |
+| `scripts/overfit_batch.py` | Cổng 1 của mảng B | Chạy trên Kaggle: đạt ngưỡng |
+| `scripts/plot_attention.py` | Vẽ attention LSTM phủ lên ảnh | 6 test trong `tests/test_plot_attention.py` |
+| `scripts/rq3_vn_words.py` | Đếm từ đặc thù Việt Nam trong caption sinh ra và trong câu tham chiếu | 3 test trong `tests/test_rq3_vn_words.py`; đếm lại tay vài cụm ("mặc áo", "trên đó") trên file kết quả, khớp bảng |
+
+### Lỗi trong mã của mảng B do người khác phát hiện
+
+Ghi lại cho đúng: các lỗi dưới đây **AI của mảng B không bắt được**, mảng C phát hiện và sửa.
+
+- `scripts/plot_attention.py`: `imshow` không có `vmin`/`vmax` và min–max chuẩn hóa từng bản đồ, làm
+  hình attention gần phẳng trông như tập trung. C sửa (24a1cd0, 134bba3), chi tiết ở
+  `docs/hinh_attention.md`. Test `test_upsample_range` cũ vẫn kiểm thang [0, 1] nên báo sai sau bản
+  sửa; mảng B sửa lại test theo thang mới (tỉ số so với mức đều) ngày 2026-12-07.
+- `scripts/overfit_batch.py`: ngưỡng `CE < 0,1` không đạt được khi có label smoothing. C sửa.
+
+### Lỗi AI của mảng B phát hiện trong mã khác
+
+- `src/evaluate.py` (mảng A): 5 lỗi đã báo cho A (tokenizer đọc như dict, fallback in điểm giả, import
+  `CaptionDataset` sai, `dataset[0]["feats"]`, thiếu `collate_fn`). Đã được sửa ở `src/evaluate.py`.
+- `clip_b16`: `ViT-B-16` của open_clip dùng GELU trong khi trọng số `openai` train với QuickGELU →
+  đổi sang `ViT-B-16-quickgelu` rồi trích lại (064cbe5).
+
+### Phân tích RQ3 — mức A (số liệu), mức B (lời văn)
+
+- Bảng trung bình ± độ lệch chuẩn, bảng từ đặc thù Việt Nam, bảng cụm dịch máy và 5 ví dụ trong
+  `report/rq3_nhap.md` do AI tính từ file kết quả `runs/*/results/*.json`. Người phụ trách đối chiếu lại:
+  trung bình khớp `scripts/make_tables.py` (của A), từng file kết quả đủ số ảnh của split.
+- Lời văn diễn giải do AI soạn nháp, người phụ trách đọc lại và quyết định nội dung đưa vào báo cáo.
+
+### Gán nhãn lỗi
+
+AI dựng trang HTML xem 50 ảnh phần B (ảnh, caption E5_s1, 2 câu tham chiếu, nhãn hiện có). Người phụ
+trách tự xem từng ảnh và quyết định nhãn; AI không gán nhãn.
+
+**Phần người phụ trách tự quyết, không theo AI:** chọn cấu hình E1 sau tinh chỉnh, chạy lại hay dừng
+các run trên Kaggle, giữ caption E5_s1 cho bảng lỗi, và toàn bộ nội dung báo cáo.

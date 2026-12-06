@@ -32,9 +32,12 @@ def test_attention_grid_bad_size():
 
 
 def test_upsample_range():
+    # upsample trả tỉ số so với mức đều (1,0 = đều), không còn min–max về [0, 1] (commit 134bba3)
     maps = upsample(torch.rand(4, 7, 7), 224)
     assert maps.shape == (4, 224, 224)
-    assert maps.min() >= 0 and maps.max() <= 1
+    assert maps.min() >= 0
+    assert np.allclose(maps.mean(axis=(1, 2)), 1.0, atol=1e-3)
+    assert np.allclose(upsample(torch.ones(2, 7, 7), 224), 1.0)
 
 
 @pytest.mark.parametrize("encoder", ["resnet50", "clip_b32"])
