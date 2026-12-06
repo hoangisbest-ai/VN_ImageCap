@@ -115,7 +115,7 @@ Ba điều:
   nguyên "áo dài". E7 không mắc lỗi này vì COCO không có các khái niệm đó.
 - **"đền" bị dùng quá tay trên `openviic`** (E4 24, E6 32 so với 4 câu người viết), trong khi trên `xm3600`
   lại thiếu (4–10 so với 21): mô hình gọi "đền" theo kiểu kiến trúc quen trong OpenViIC, không theo ảnh.
-- **Cả ba đều thiếu** cảnh sinh hoạt: "quán" (5–17 so với 32–35), "đèn lồng", "vỉa hè", "chùa", "ruộng".
+- **Cả ba đều thiếu** cảnh sinh hoạt: "quán" (5–17 so với 32–35), "đèn lồng", "chùa", "ruộng"; "vỉa hè" thiếu trên `openviic` (3–6 so với 14), nhưng trên `xm3600` E7 lại thừa (23 so với 16).
 - **E7 thừa cảnh COCO in-domain**: "xe máy" 137, "chợ" 75, "thuyền" 82 so với 101, 47, 46. E4 lại thiếu
   "xe máy" (64). E6 ở giữa (81).
 - Với từ gốc COCO trên `xm3600`, E6 gần người viết hơn E4: "bánh mì" 12 (E4 0, ref 18), "vỉa hè" 13 (E4 4,

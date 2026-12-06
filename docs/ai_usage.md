@@ -308,7 +308,7 @@ Test chạy lại ngày 2026-12-07 ở local (CPU, `pytest` 9.2): 19 qua, 1 bỏ
 
 | Tệp | Nội dung AI sinh | Người kiểm chứng thế nào |
 |---|---|---|
-| `scripts/extract_features.py` | Trích đặc trưng G2 (resnet50, clip_b32 + pooled, clip_b16), ghi memmap fp16, chạy tiếp được, ghi 0 cho ảnh hỏng | 2 test trong `tests/test_features.py`; trên Kaggle: shape đúng G2 cho 4 bộ + COCO (118.287 ảnh, 0 lỗi); 3 ảnh `openviic_test` không đọc được, ghi 0 và đã báo A |
+| `scripts/extract_features.py` | Trích đặc trưng G2 (resnet50, clip_b32 + pooled, clip_b16), ghi memmap fp16, chạy tiếp được, ghi 0 cho ảnh hỏng | 2 test trong `tests/test_features.py`; trên Kaggle: shape đúng G2 cho 4 bộ + COCO (118.287 ảnh, 0 lỗi); 3 ảnh `openviic_test` không đọc được nên ghi vector 0 |
 | `src/models/lstm_attention.py` | LSTM + attention cộng, cổng β, h0/c0 từ trung bình đặc trưng, doubly stochastic | 3 test trong `tests/test_lstm.py`: `step` khớp `forward` (≤ 1e-4), α cộng bằng 1, pad cuối câu không đổi kết quả |
 | `src/data/caption_dataset.py` | `CaptionDataset` theo G4 | 3 test trong `tests/test_dataset.py` |
 | `src/train.py` | Vòng train G7: AMP, plateau / warmup_cosine, early stopping theo CIDEr val, `--resume`, `init_from` | Cổng overfit 1 batch đạt; E1, E3, E6, E7 train hết trên Kaggle; `init_from` dùng thật ở E6 (nạp `best.pt` của E7, đã kiểm trọng số nạp đúng). `--resume` chưa phải dùng |
