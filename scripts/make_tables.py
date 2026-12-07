@@ -139,7 +139,7 @@ def write_csv(table, out_csv: Path) -> Path:
     all_keys = CAPTION_KEYS + RETRIEVAL_KEYS
     fieldnames = ["experiment", "split", "decode", "num_seeds"] + all_keys
     with out_csv.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         for (name, split, decode) in sorted(table):
             metrics = table[(name, split, decode)]
@@ -186,7 +186,7 @@ def _write_tex_table(
         r"\end{table}",
         "",
     ]
-    path.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     return path
 
 
@@ -362,7 +362,7 @@ def main():
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(parts), encoding="utf-8")
+    out.write_text("\n".join(parts), encoding="utf-8", newline="\n")
     print(f"[V] {out}  ({len(table)} dòng, bỏ qua {len(skipped)} file)")
 
     csv_path = _resolve_optional_path(args.csv, out.parent / "results.csv")
