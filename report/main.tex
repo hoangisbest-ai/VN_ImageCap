@@ -37,16 +37,23 @@
   \endgroup
 }
 
-\title{Chú thích Ảnh và Tìm Ảnh bằng Câu Tiếng Việt với Đặc trưng CLIP:\\
-So sánh Bộ giải mã LSTM và Transformer khi Học từ Dữ liệu Người viết và Dịch máy}
+\setlength\titlebox{6.6cm}
 
-% TODO: Thay thế tên nhóm, họ tên và MSSV thành viên trước khi xuất PDF nộp bài (NhomXX_DeTai05.pdf)
-\author{
-  Thành viên A (MSSV: \texttt{XXXXXXXX}) \quad
-  Thành viên B (MSSV: \texttt{XXXXXXXX}) \quad
-  Thành viên C (MSSV: \texttt{XXXXXXXX}) \\
-  Nhóm \texttt{NhomXX} -- Đề tài 05 -- Môn Xử lý Ngôn ngữ Tự nhiên \\
-  \texttt{\{emailA, emailB, emailC\}@vnu.edu.vn}
+\title{%
+  \vspace{-0.8em}
+  \includegraphics[height=1.15cm]{figures/fig_uet_logo.png}\\[0.55em]
+  Chú thích Ảnh và Tìm Ảnh bằng Câu Tiếng Việt với Đặc trưng CLIP:\\
+  So sánh Bộ giải mã LSTM và Transformer khi Học từ Dữ liệu Người viết và Dịch máy
+}
+
+\author{%
+  \normalsize
+  \begin{tabular}[t]{c@{\hspace{2.2em}}c@{\hspace{2.2em}}c}
+    \textbf{Trương Huy Hoàng} & \textbf{Dương Việt Hưng} & \textbf{Dương Quang Minh} \\
+    {\normalfont MSSV: \texttt{24022341}} & {\normalfont MSSV: \texttt{24022347}} & {\normalfont MSSV: \texttt{24022401}}
+  \end{tabular}\\[0.45em]
+  {\normalfont\normalsize Đề tài 05 -- Môn Xử lý Ngôn ngữ Tự nhiên -- Trường Đại học Công nghệ, ĐHQGHN} \\
+  {\normalfont\small\texttt{\{24022341, 24022347, 24022401\}@vnu.edu.vn}}
 }
 
 \begin{document}
@@ -297,9 +304,9 @@ Chúng tôi đã xây dựng bộ thực nghiệm chuẩn hóa và khử trùng 
 % ============================================================================
 
 \paragraph{Đóng góp thành viên.}
-\textbf{Mảng A (Thành viên A):} chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và \texttt{evaluate.py}, thí nghiệm \texttt{E8--E9}, \texttt{R4}, đánh giá giải mã Bảng 6, script tạo bảng LaTeX \texttt{make\_tables.py}, tổng hợp phân tích lỗi 150 ảnh và giao diện demo Gradio.
-\textbf{Mảng B (Thành viên B):} trích xuất toàn bộ đặc trưng ảnh (ResNet-50, CLIP ViT-B/32, ViT-B/16, COCO-vi), \texttt{CaptionDataset}, vòng huấn luyện chung, bộ giải mã LSTM + Attention, thí nghiệm \texttt{E1, E3, E6, E7} và phân tích RQ3 cùng attention LSTM.
-\textbf{Mảng C (Thành viên C):} bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi \texttt{R1--R3} (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thí nghiệm \texttt{E2, E4, E5}, phân tích cross-attention và backend demo. Cả ba thành viên cùng thực hiện gán nhãn lỗi 150 ảnh, review chéo mã nguồn và hoàn thiện báo cáo.
+\textbf{Mảng A (Trương Huy Hoàng -- 24022341):} chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và \texttt{evaluate.py}, thí nghiệm \texttt{E8--E9}, \texttt{R4}, đánh giá giải mã Bảng 6, script tạo bảng LaTeX \texttt{make\_tables.py}, tổng hợp phân tích lỗi 150 ảnh và giao diện demo Gradio.
+\textbf{Mảng B (Dương Việt Hưng -- 24022347):} trích xuất toàn bộ đặc trưng ảnh (ResNet-50, CLIP ViT-B/32, ViT-B/16, COCO-vi), \texttt{CaptionDataset}, vòng huấn luyện chung, bộ giải mã LSTM + Attention, thí nghiệm \texttt{E1, E3, E6, E7} và phân tích RQ3 cùng attention LSTM.
+\textbf{Mảng C (Dương Quang Minh -- 24022401):} bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi \texttt{R1--R3} (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thí nghiệm \texttt{E2, E4, E5}, phân tích cross-attention và backend demo. Cả ba thành viên cùng thực hiện gán nhãn lỗi 150 ảnh, review chéo mã nguồn và hoàn thiện báo cáo.
 
 \paragraph{Khai báo sử dụng công cụ AI.}
 Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.6/5.5, mảng B và C) để hỗ trợ sinh mã khung, viết unit test, gỡ lỗi tương thích thư viện và tổng hợp nháp phân tích, được ghi chép đầy đủ trong tệp \texttt{docs/ai\_usage.md} của kho mã nguồn. Toàn bộ mã nguồn được kiểm chứng bằng bộ 110 unit test tự động (\texttt{pytest}) cùng cổng \emph{overfit 1 batch}, và mọi thí nghiệm huấn luyện/đánh giá thật đều do thành viên trực tiếp thực thi trên Kaggle GPU, đối chiếu chéo số liệu giữa các mảng và tự xem trực quan toàn bộ 150 ảnh phân tích lỗi. Các thành viên hoàn toàn chịu trách nhiệm về độ chính xác của mã nguồn, số liệu và nội dung bài báo.
