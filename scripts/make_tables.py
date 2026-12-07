@@ -65,7 +65,7 @@ def collect(runs_root: Path):
             payload.get("split", path.stem),
             payload.get("decode", "-"),
         )
-        if "alpha" in payload:
+        if key[2] != "greedy" and "alpha" in payload:
             alphas[key].add(float(payload["alpha"]))
         for metric, value in metrics.items():
             table[key][metric].append(float(value))

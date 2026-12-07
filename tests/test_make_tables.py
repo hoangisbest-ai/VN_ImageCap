@@ -23,7 +23,7 @@ def _write_caption_result(
         "run": run_name,
         "split": split,
         "decode": decode,
-        "alpha": 0.8,
+        "alpha": 0.0 if decode == "greedy" else 0.8,
         "metrics": {k: base_score + i for i, k in enumerate(CAPTION_KEYS)},
     }
     if simulated:
@@ -90,6 +90,7 @@ def test_make_tables_generates_markdown_csv_and_six_latex_tables(tmp_path):
     md_text = out_md.read_text(encoding="utf-8")
     assert "| E1_sim |" not in md_text
     assert "### Bị bỏ qua" in md_text
+    assert "CẢNH BÁO" not in md_text
     assert "R4" in md_text
 
     out_csv = out_dir / "results.csv"

@@ -290,9 +290,28 @@ thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 
 ---
 
-## Mảng A — Dữ liệu, đánh giá, demo
+## Mảng A — Dữ liệu, đánh giá, RQ4, R4, phân tích lỗi & demo
 
-*(người phụ trách tự điền)*
+Công cụ: Antigravity (Gemini), giai đoạn chuẩn bị dữ liệu và hoàn thiện đánh giá/báo cáo (2026-11 → 2026-12).
+
+### Mã và cấu hình — mức A
+
+| Tệp | Nội dung AI hỗ trợ | Người kiểm chứng thế nào |
+|---|---|---|
+| `scripts/prepare_data.py`, `clean_uitviic.py`, `caption_stats.py` | Chuẩn hóa G1, làm sạch UIT-ViIC, thống kê corpus | Chạy thật trên toàn bộ OpenViIC, UIT-ViIC, KTVIC, XM3600, COCO-Vi; kiểm khớp số ảnh/câu trong `docs/data_stats.md` |
+| `scripts/dedup_sscd.py` | Lọc trùng ảnh giữa train và test bằng SSCD | Chạy thật trên Kaggle (kể cả 118.287 ảnh COCO train2017): loại đúng 610 ảnh `openviic_train`, 401 ảnh `ktvic_test` (còn 157 ảnh sạch khớp mốc ViCLIP-OT), 3.851 ảnh `cocovi_train`; đối chiếu trực quan 20 cặp cận biên trong `docs/dedup_report.md` |
+| `src/tokenizers/` (`normalize.py`, `base.py`, `syllable.py`, `word.py`, `bpe.py`, `build.py`) | Chuẩn hóa tiếng Việt và 3 tokenizer G3 | Đủ test trong `test_normalize.py`, `test_tokenizers.py`, `test_word_tokenizer.py`, `test_bpe_tokenizer.py`; sinh xong bộ artifacts (`tok_syllable`, `tok_word`, `tok_bpe`) |
+| `src/eval/` (`caption_metrics.py`, `retrieval_metrics.py`) | Độ đo `BLEU-1..4`, `CIDEr`, `ROUGE-L` và `R@K` hai chiều | Đủ test trong `test_caption_metrics.py`, `test_retrieval_metrics.py`; đối chiếu trực tiếp kết quả thật trên các tập test |
+| `scripts/run_r4.py`, `tests/test_run_r4.py` | Baseline R4 (`BM25Okapi`) trên caption sinh | 6 test trong `test_run_r4.py`; chạy thật trên cả 3 seed `E5_s1..s3` cho `openviic_test` và `xm3600_test` |
+| `scripts/error_analysis.py`, `tests/test_error_analysis.py` | Sinh mẫu 150 ảnh, tạo HTML xem ảnh và tổng hợp 6 loại lỗi | 3 test trong `test_error_analysis.py`; sinh `report/tables/error_sheet_150.csv` khớp 150/150 ảnh cục bộ và đồng bộ với Google Sheet |
+| `scripts/make_tables.py`, `tests/test_make_tables.py` | Mở rộng bản Markdown của mảng C để xuất thêm `results.csv` và 6 bảng LaTeX `booktabs` | 3 test trong `test_make_tables.py`; chạy thử với dữ liệu thật và dữ liệu giả, bảo toàn chữ ký hàm và tránh báo nhầm trộn α khi có `greedy` |
+| `configs/E8.yaml`, `configs/E9.yaml`, `notebooks/kaggle_a.ipynb` | Cấu hình RQ4 (`tok_word`, `tok_bpe` trên nền `E4`) và notebook Kaggle mảng A | Kiểm tra khớp từng khóa với `E4.yaml`; chạy train và chấm test thật cho `E8_s1` và `E9_s1` trên GPU T4 ×2 của Kaggle; kiểm tra cú pháp toàn bộ 17 cell |
+| `app/demo.py` (giao diện & bản vá nhỏ) | Giao diện Gradio ban đầu, cập nhật `alpha=0.8` cho beam search và hỗ trợ đuôi ảnh hoa `.JPG` | 7 test trong `tests/test_demo_backend.py` (bao gồm kiểm ảnh `.JPG`); kiểm CLI `--help` |
+
+### Gán nhãn lỗi 150 ảnh và tài liệu báo cáo
+
+- **Gán nhãn 150 ảnh (`report/tables/error_sheet_150.csv` → Google Sheet):** ghép dự đoán từ `E5_s1`, xuất lưới ảnh thật trong `vicap-data/images/` để kiểm tra trực quan cả 150 cặp (ảnh, caption dự đoán, 2 câu tham chiếu), phân loại theo 6 nhãn chuẩn, gắn dropdown kiểm soát đầu vào và tổng hợp vào `docs/error_analysis.md`.
+- **Tài liệu báo cáo:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/data_report_draft.md`, `docs/rq4_tokenizer.md` và `docs/bao_cao_mang_a.md`. Người phụ trách kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo ACL.
 
 ## Mảng B — Đặc trưng ảnh, LSTM, COCO-vi
 

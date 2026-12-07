@@ -110,7 +110,7 @@ class DemoBackend:
         return self._clip
 
     def _find_image(self, image_id: str) -> Optional[Path]:
-        for ext in (".jpg", ".jpeg", ".png"):
+        for ext in (".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"):
             candidate = self.image_dir / f"{image_id}{ext}"
             if candidate.exists():
                 return candidate
@@ -149,7 +149,7 @@ class DemoBackend:
             gr.Info(f"{missing} ảnh trong top-{k} không có file trong {self.image_dir}.")
         return results
 
-    def generate_caption(self, image: Optional[Image.Image], decode_method: str = "beam3") -> Tuple[str, str]:
+    def generate_caption(self, image: Optional[Image.Image], decode_method: str = "beam3", alpha: float = 0.8) -> Tuple[str, str]:
         if image is None:
             return "Vui lòng tải lên một bức ảnh.", "N/A"
         if self.model is None:
@@ -175,7 +175,7 @@ class DemoBackend:
             else:
                 beam = int(decode_method.replace("beam", "") or 3)
                 seqs = beam_search(self.model, feats, beam, self.max_len,
-                                   self.tokenizer.bos_id, self.tokenizer.eos_id, 0.0)
+                                   self.tokenizer.bos_id, self.tokenizer.eos_id, alpha)
         caption = self.tokenizer.decode([int(i) for i in seqs[0]])
         meta = (f"Chiến lược: {decode_method} | Encoder: {self.encoder_name} | "
                 f"{len(seqs[0])} token | {time.time() - started:.2f}s")

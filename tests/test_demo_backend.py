@@ -58,8 +58,9 @@ def _make_features(tmp_path: Path, n=5):
     ids = [f"img{i}" for i in range(n)]
     np.save(feat_dir / "toy.pooled.npy", np.random.default_rng(0).standard_normal((n, 512)).astype("float32"))
     (feat_dir / "toy.ids.json").write_text(json.dumps(ids), encoding="utf-8")
-    for i in ids[:-1]:  # cố ý thiếu file ảnh cuối
-        Image.new("RGB", (32, 32), "red").save(img_dir / f"{i}.jpg")
+    for i in ids[:-1]:  # cố ý thiếu file ảnh cuối, dùng cả đuôi hoa .JPG như OpenViIC
+        ext = ".JPG" if i == ids[0] else ".jpg"
+        Image.new("RGB", (32, 32), "red").save(img_dir / f"{i}{ext}")
     return feat_dir / "toy.pooled.npy", img_dir, ids
 
 
