@@ -14,8 +14,9 @@ checkpoints/
 # Log cục bộ của W&B khi chạy ngoài thư mục run
 wandb/
 
-# Hình sinh lại được từ script (plot_attention); bảng .md thì giữ để báo cáo build được
-report/figures/
+# Hình sinh lại được từ script (plot_attention); giữ 4 hình báo cáo cuối (fig_*) và bảng .tex/.md
+report/figures/*
+!report/figures/fig_*
 
 # Khóa API Kaggle: không bao giờ commit
 kaggle.json

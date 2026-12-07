@@ -311,7 +311,7 @@ Công cụ: Antigravity (Gemini), giai đoạn chuẩn bị dữ liệu và hoà
 ### Gán nhãn lỗi 150 ảnh và tài liệu báo cáo
 
 - **Gán nhãn 150 ảnh (`report/tables/error_sheet_150.csv` → Google Sheet):** ghép dự đoán từ `E5_s1`, xuất lưới ảnh thật trong `vicap-data/images/` để kiểm tra trực quan cả 150 cặp (ảnh, caption dự đoán, 2 câu tham chiếu), phân loại theo 6 nhãn chuẩn, gắn dropdown kiểm soát đầu vào và tổng hợp vào `docs/error_analysis.md`.
-- **Tài liệu báo cáo:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/data_report_draft.md`, `docs/rq4_tokenizer.md` và `docs/bao_cao_mang_a.md`. Người phụ trách kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo ACL.
+- **Tài liệu báo cáo:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/data_report_draft.md`, `docs/rq4_tokenizer.md`, `docs/bao_cao_mang_a.md` và bộ báo cáo LaTeX ACL hoàn chỉnh trên Overleaf (`report/main.tex`, `report/references.bib`, 4 hình `report/figures/fig_*` ghép từ số liệu thật và 6 bảng `report/tables/table1..6.tex`). Người phụ trách kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo ACL.
 
 ## Mảng B — Đặc trưng ảnh, LSTM, COCO-vi
 
