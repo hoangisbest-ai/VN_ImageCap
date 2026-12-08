@@ -27,6 +27,8 @@
 % Macro nhúng trực tiếp các bảng LaTeX tự sinh bởi scripts/make_tables.py
 % vào môi trường 2 cột ACL (table*) mà không cần sửa tay tệp trong tables/
 \newsavebox{\widetablebox}
+\newcommand{\fitcol}[1]{\begin{lrbox}{\widetablebox}#1\end{lrbox}\ifdim\wd\widetablebox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\widetablebox}}\else\usebox{\widetablebox}\fi}
+\newcommand{\fitpage}[1]{\begin{lrbox}{\widetablebox}#1\end{lrbox}\ifdim\wd\widetablebox>\textwidth\resizebox{\textwidth}{!}{\usebox{\widetablebox}}\else\usebox{\widetablebox}\fi}
 \newcommand{\inputwidetable}[1]{%
   \begingroup
   \let\origtabular\tabular
@@ -110,6 +112,7 @@ Chúng tôi chuẩn hóa 5 nguồn dữ liệu (gồm bản dịch tiếng Việ
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
+  \fitpage{%
   \begin{tabular}{llrrrrrr}
     \toprule
     Tập dữ liệu & Vai trò & Ảnh gốc & Loại (SSCD) & Ảnh sạch & Số câu & Độ dài TB (p95) & Từ vựng ($\ge 5$) \\
@@ -122,7 +125,8 @@ Chúng tôi chuẩn hóa 5 nguồn dữ liệu (gồm bản dịch tiếng Việ
     \texttt{uitviic\_test}   & Test phụ (thể thao/COCO) & 231 & 0 & 231 & 1.155 & 12,32 (16,0) & 192 \\
     \texttt{cocovi\_train}   & Pretrain RQ3 (\texttt{E7}) & 118.287 & 3.851 & 114.436 & 572.481 & 12,82 (19,0) & 4.298 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
   \caption{Thống kê 7 tập dữ liệu sau lọc trùng SSCD ($\text{cosine} \ge 0{,}80$). Độ dài tính theo âm tiết sau chuẩn hóa. Toàn bộ danh sách ID được chốt cố định vào \texttt{data/splits/} trước khi huấn luyện.}
   \label{tab:data_stats}
 \end{table*}
@@ -314,15 +318,19 @@ Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.
 \bibliography{references}
 
 % ============================================================================
+\clearpage
 \appendix
 \section{Số liệu Bổ trợ: Quét $\alpha$ và Phân tích Ngôn ngữ RQ3}
 \label{app:extra}
 % ============================================================================
 
+Bảng~\ref{tab:alpha_sweep} tổng hợp kết quả quét hệ số phạt độ dài $\alpha$ trên \texttt{openviic\_val}; Bảng~\ref{tab:rq3_lang} đối chiếu tần suất từ vựng văn hóa Việt Nam và các cụm lối dịch máy trong RQ3.
+
 \begin{table}[htbp]
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}
+  \fitcol{%
   \begin{tabular}{rrrrr}
     \toprule
     $\alpha$ & \texttt{E1} CIDEr & \texttt{E1} B-4 & \texttt{E4} CIDEr & \texttt{E4} B-4 \\
@@ -334,7 +342,8 @@ Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.
     \textbf{0,8} & \textbf{45,26} & 28,76 & \textbf{55,19} & 33,30 \\
     1,0 & 44,99 & 28,02 & 53,59 & 31,41 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
   \caption{Quét hệ số phạt độ dài $\alpha$ trên \texttt{openviic\_val} (hạt giống 1, \texttt{beam3}). Cả \texttt{E1} (LSTM) và \texttt{E4} (Transformer) đều đạt đỉnh CIDEr tại $\alpha = 0{,}8$.}
   \label{tab:alpha_sweep}
 \end{table}
@@ -342,27 +351,29 @@ Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.
 \begin{table}[htbp]
   \centering
   \footnotesize
-  \setlength{\tabcolsep}{3.5pt}
+  \setlength{\tabcolsep}{3pt}
+  \fitcol{%
   \begin{tabular}{lrrrr}
     \toprule
-    Nhóm từ / Cụm từ (\texttt{openviic\_test}) & \texttt{E4} & \texttt{E6} & \texttt{E7} & Ref (1 câu) \\
+    Cụm từ (\texttt{openviic\_test}) & \texttt{E4} & \texttt{E6} & \texttt{E7} & Ref \\
     \midrule
-    \multicolumn{5}{l}{\emph{Từ vựng đặc thù Việt Nam (số ảnh xuất hiện)}} \\
+    \multicolumn{5}{l}{\emph{Từ vựng đặc thù Việt Nam (số ảnh)}} \\
     áo dài & 43 & 44 & \textbf{0} & 27 \\
     nón lá & 42 & 31 & \textbf{0} & 34 \\
-    đền / chùa & 24 / 5 & 32 / 1 & \textbf{0 / 0} & 4 / 8 \\
-    đèn lồng / quán & 6 / 9 & 3 / 17 & \textbf{0} / 5 & 12 / 35 \\
+    đền / chùa & 24/5 & 32/1 & \textbf{0/0} & 4/8 \\
+    đèn lồng / quán & 6/9 & 3/17 & \textbf{0}/5 & 12/35 \\
     \midrule
-    \multicolumn{5}{l}{\emph{Cụm lối dịch máy từ tiếng Anh (số ảnh xuất hiện)}} \\
-    ``\ldots trên đó'' (\emph{with \ldots on it}) & 0 & 1 & \textbf{115} & -- \\
+    \multicolumn{5}{l}{\emph{Cụm lối dịch máy tiếng Anh (số ảnh)}} \\
+    ``\ldots trên đó'' (\emph{on it}) & 0 & 1 & \textbf{115} & -- \\
     ``đứng xung quanh'' (\emph{standing around}) & 2 & 8 & \textbf{144} & -- \\
     ``đi bộ xuống một con phố'' & 0 & 0 & \textbf{96} & -- \\
     ``phía trước của'' (\emph{in front of}) & 0 & 0 & \textbf{67} & -- \\
     ``của nó'' (\emph{its}) & 0 & 0 & \textbf{55} & -- \\
     ``một bức ảnh của'' (\emph{a picture of}) & 0 & 0 & \textbf{40} & -- \\
     \bottomrule
-  \end{tabular}
-  \caption{Tần suất xuất hiện (số ảnh trên 2.001 ảnh \texttt{openviic\_test}, hạt giống 1, \texttt{beam3}) của từ đặc thù Việt Nam và các cụm lối dịch máy trong RQ3. \texttt{E6} khôi phục từ vựng bản địa và xóa gần hoàn toàn lối dịch máy của \texttt{E7}.}
+  \end{tabular}%
+  }
+  \caption{Tần suất xuất hiện (số ảnh trên 2.001 ảnh \texttt{openviic\_test}, hạt giống 1, \texttt{beam3}; Ref là mức kỳ vọng 1 câu/ảnh) của từ đặc thù Việt Nam và lối dịch máy trong RQ3.}
   \label{tab:rq3_lang}
 \end{table}
 
