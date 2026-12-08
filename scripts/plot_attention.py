@@ -1,4 +1,4 @@
-"""Vẽ bản đồ attention phủ lên ảnh (HUONG_DAN_B ngày 13-14; cross-attention: PLAN dòng 88).
+"""Vẽ bản đồ attention phủ lên ảnh (cho cả LSTM + attention và Transformer cross-attention).
 
 Dùng được cho cả hai decoder: alpha của LSTM + attention, và cross-attention lớp cuối của
 Transformer (đã trung bình theo head trong `TransformerDecoder.step`). Tên file mang tiền tố
@@ -168,9 +168,8 @@ def main():
         words = [tok.decode([int(i)]) for i in ids]
         img = tf(Image.open(find_image(Path(args.image_dir), image_id)).convert("RGB"))
         # Tiền tố theo loại decoder, đừng hardcode "lstm": cùng script này vẽ được cả
-        # cross-attention của Transformer (`step()` của nó trả alpha cùng dạng [B, T]),
-        # và PLAN dòng 88 giao phần cross-attention cho mảng C. Đặt tên sai thì hai bộ
-        # hình trộn vào nhau trong report/figures/ mà không phân biệt được.
+        # Dùng cùng script cho cả LSTM (`attn_lstm_`) lẫn cross-attention của Transformer (`attn_xattn_`,
+        # `step()` trả alpha cùng dạng [B, T]) nên gắn tiền tố riêng để tránh trộn file trong report/figures/.
         kieu = "xattn" if cfg["model"].get("type") == "transformer" else "lstm"
         out = Path(args.out) / f"attn_{kieu}_{run}_{image_id}.png"
         dinh = plot_one(img, words, upsample(attention_grid(alpha), img.width), out)

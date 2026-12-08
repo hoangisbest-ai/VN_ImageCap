@@ -1,0 +1,658 @@
+% Slide thuyết trình 10-12 phút — Template VNU-UET tối giản, căn chỉnh chặt không tràn lề
+% Biên dịch bằng XeLaTeX trên Overleaf (Menu -> Compiler -> XeLaTeX, Main document -> slides.tex)
+\documentclass[aspectratio=169,9pt]{beamer}
+
+\usepackage{fontspec}
+% Scale=0.82 cân bằng x-height lớn của TeX Gyre Heros để khớp chính xác tỷ lệ thoáng của mẫu VNU-UET
+\setsansfont{texgyreheros}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic,
+  Scale          = 0.82
+]
+\setmonofont{DejaVuSansMono}[
+  Extension      = .ttf,
+  UprightFont    = *,
+  BoldFont       = *-Bold,
+  Scale          = 0.76
+]
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+
+% ============================================================================
+% Bảng màu & bố cục chuẩn mẫu VNU-UET
+% ============================================================================
+\definecolor{navy}{HTML}{0E3360}
+\definecolor{coral}{HTML}{E05252}
+\definecolor{steel}{HTML}{4B83C3}
+\definecolor{icebg}{HTML}{F2F6FC}
+\definecolor{muted}{HTML}{5B6775}
+\definecolor{ink}{HTML}{1A1F2C}
+\definecolor{goodgreen}{HTML}{157347}
+\definecolor{warnred}{HTML}{B91C1C}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.65cm, text margin right=0.65cm}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{footline}{fg=white,bg=navy}
+\setbeamercolor{itemize item}{fg=navy}
+\setbeamercolor{enumerate item}{fg=navy}
+
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\tiny\color{navy}$\blacksquare$}}
+\setbeamertemplate{enumerate item}{\textbf{\color{navy}\insertenumlabel.}}
+
+% Số thứ tự phần (01..07) trên góc trái header
+\newcommand{\secnum}{01}
+\newcommand{\secbadge}[1]{\renewcommand{\secnum}{#1}}
+
+% Header nội dung: [Số mục] | [Thanh dọc 2 màu đỏ-xanh] | [Tiêu đề đậm / Phụ đề nghiêng] ... [Logo UET]
+\setbeamertemplate{frametitle}{%
+  \vspace{0.18cm}%
+  \begin{beamercolorbox}[wd=\textwidth,leftskip=0pt,rightskip=0pt]{frametitle}%
+    \noindent%
+    \begin{minipage}[c]{0.87\textwidth}%
+      \begin{tabular}{@{}c@{\hspace{0.20cm}}c@{\hspace{0.24cm}}l@{}}
+        \raisebox{0.16cm}{\bfseries\fontsize{14}{15.5}\selectfont\color{navy}\secnum} &
+        \begin{tabular}{@{}c@{}}
+          {\color{coral}\rule{1.8pt}{0.40cm}}\\[-2.5pt]
+          {\color{steel}\rule{1.8pt}{0.40cm}}
+        \end{tabular} &
+        \begin{tabular}{@{}l@{}}
+          {\bfseries\fontsize{14.5}{16.5}\selectfont\color{navy}\insertframetitle}\\[1.5pt]
+          {\itshape\fontsize{10}{11.5}\selectfont\color{muted}\insertframesubtitle}
+        \end{tabular}
+      \end{tabular}%
+    \end{minipage}%
+    \hfill%
+    \begin{minipage}[c]{0.11\textwidth}%
+      \raggedleft\includegraphics[height=0.82cm]{figures/fig_uet_emblem.png}%
+    \end{minipage}%
+  \end{beamercolorbox}%
+  \vspace{0.08cm}%
+}
+
+% Thanh chân trang nền xanh đậm toàn chiều rộng (1 dòng duy nhất)
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.36cm,dp=0.16cm,leftskip=0.65cm,rightskip=0.65cm]{footline}%
+    \fontsize{8.2}{9.5}\selectfont\bfseries%
+    VNU University of Engineering and Technology -- Đề tài 05: Chú thích \& Tìm ảnh tiếng Việt%
+    \hfill\insertframenumber\ /\ \inserttotalframenumber%
+  \end{beamercolorbox}%
+}
+
+% Các macro trình bày nhất quán (luôn khóa baselineskip đúng trong nhóm)
+\newcommand{\subhead}[1]{{\par\noindent\bfseries\fontsize{11}{13}\selectfont\color{ink}#1\par}\vspace{2.5pt}}
+\newcommand{\slidenote}[1]{{\par\noindent\fontsize{8.2}{10.2}\selectfont\color{muted}#1\par}}
+\newcommand{\callout}[1]{%
+  \par\noindent\setlength{\fboxsep}{5pt}%
+  \colorbox{icebg}{%
+    \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+      \fontsize{9}{11.4}\selectfont\color{navy}#1%
+    }%
+  }\par%
+}
+\newsavebox{\slidebox}
+\newcommand{\fittable}[1]{%
+  \begin{lrbox}{\slidebox}#1\end{lrbox}%
+  \ifdim\wd\slidebox>\linewidth\resizebox{\linewidth}{!}{\usebox{\slidebox}}\else\usebox{\slidebox}\fi%
+}
+\newcommand{\hi}[1]{\textbf{\color{navy}#1}}
+\newcommand{\good}[1]{\textbf{\color{goodgreen}#1}}
+\newcommand{\warn}[1]{\textbf{\color{warnred}#1}}
+
+% ============================================================================
+\begin{document}
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% SLIDE 1: TRANG BÌA (THEO TEMPLATE VNU-UET)
+% ----------------------------------------------------------------------------
+\begin{frame}[t]
+  \vspace{0.20cm}
+  \noindent
+  \begin{tabular}{@{}c@{\hspace{0.26cm}}l@{}}
+    \raisebox{-0.26cm}{\includegraphics[height=0.88cm]{figures/fig_uet_emblem.png}} &
+    {\bfseries\fontsize{12}{14}\selectfont\color{navy}VNU-UET}
+    {\color{muted}\;\textbar\;}
+    {\bfseries\fontsize{12}{14}\selectfont\color{navy}Trường Đại học Công nghệ}
+  \end{tabular}
+
+  \vspace{0.52cm}
+  {\bfseries\fontsize{11.5}{13.5}\selectfont\color{coral}Đề tài 05 -- Môn Xử lý Ngôn ngữ Tự nhiên}
+
+  \vspace{0.22cm}
+  {\bfseries\fontsize{22.5}{26}\selectfont\color{navy}Chú thích ảnh và Tìm ảnh bằng câu tiếng Việt}
+
+  \vspace{0.16cm}
+  {\fontsize{12}{15}\selectfont\color{muted}So sánh bộ giải mã LSTM và Transformer với đặc trưng CLIP khi học từ dữ liệu người viết và dịch máy}
+
+  \vspace{0.30cm}
+  {\color{coral}\rule{\textwidth}{1.1pt}}
+
+  \vspace{0.40cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.51\textwidth}
+      {\fontsize{9.8}{14.5}\selectfont
+      {\color{muted}Học phần:} {\color{navy}Xử lý Ngôn ngữ Tự nhiên}\\[4pt]
+      {\color{muted}Đề tài:} {\color{navy}05 -- Chú thích \& Tìm ảnh tiếng Việt}\\[4pt]
+      {\color{muted}Đơn vị:} {\color{navy}Trường Đại học Công nghệ -- ĐHQGHN (VNU-UET)}\\[4pt]
+      {\color{muted}Mã nguồn:} {\color{navy}\texttt{VN\_ImageCap}} {\color{muted}(110 unit test, demo Gradio)}\par}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\fontsize{9.8}{14.5}\selectfont
+      {\color{muted}Nhóm thực hiện:}\\[5pt]
+      \hspace*{0.25cm}\begin{tabular}{@{}l@{\hspace{0.65cm}}l@{}}
+        {\bfseries\color{navy}Trương Huy Hoàng} & \texttt{24022341} \\[4pt]
+        {\bfseries\color{navy}Dương Việt Hưng}  & \texttt{24022347} \\[4pt]
+        {\bfseries\color{navy}Dương Quang Minh} & \texttt{24022401}
+      \end{tabular}\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 2: BỐI CẢNH & 5 CÂU HỎI NGHIÊN CỨU
+% ----------------------------------------------------------------------------
+\secbadge{01}
+\begin{frame}[t]{Bối cảnh nghiên cứu và năm câu hỏi cốt lõi}{Hai bài toán liên phương thức tiếng Việt dưới thực nghiệm có điều khiển}
+  \vspace{0.04cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.44\textwidth}
+      \subhead{Tổng quan đề tài}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{Sinh chú thích ảnh:} ảnh RGB $\to$ 1 câu mô tả tiếng Việt tự nhiên.
+        \item \textbf{Tìm ảnh (T2I):} câu tiếng Việt $\to$ Top-$K$ ảnh khớp nhất.
+        \item \textbf{Thách thức:} dữ liệu người viết nhỏ (OpenViIC $\approx$ 13k ảnh), rò rỉ trùng lặp giữa các bộ.
+        \item \textbf{Tiếp cận:} lọc trùng SSCD, encoder đóng băng, tự cài đặt decoder, giải mã, InfoNCE \& độ đo.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \subhead{Năm câu hỏi nghiên cứu (RQ1--RQ5)}
+      \begin{enumerate}\setlength{\itemsep}{2.5pt}
+        \item \textbf{RQ1:} Trên ResNet-50, LSTM+Attention vs Transformer khác gì trong và ngoài miền?
+        \item \textbf{RQ2:} Đổi CLIP ViT (B/32, B/16): decoder nào lợi hơn và cơ chế attention ra sao?
+        \item \textbf{RQ3:} Pretrain COCO dịch máy rồi tinh chỉnh OpenViIC có vượt trội? Lối dịch máy đổi ra sao?
+        \item \textbf{RQ4:} Âm tiết vs từ ghép (\texttt{pyvi}) vs BPE khi chấm công bằng theo âm tiết?
+        \item \textbf{RQ5:} Tìm ảnh tiếng Việt: LiT (\texttt{R2}) vs zero-shot (\texttt{R1}), Jina CLIP v2 (\texttt{R3}) và BM25 (\texttt{R4})?
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.14cm}
+  \callout{\textbf{Tóm tắt phát hiện chính:} Transformer chỉ bứt phá trên CLIP do attention của LSTM sụp về đều $\cdot$ pretrain COCO-vi rồi tinh chỉnh (\texttt{E6}) đạt CIDEr cao nhất cả trong lẫn ngoài miền (62,69 / 45,35) $\cdot$ LiT chọn theo \texttt{t2i} cải thiện tìm ảnh ở cả hai miền.}
+  \vspace{0.08cm}
+  \slidenote{Nguồn: OpenViIC (Bui et al., 2023), XM3600 (Thapliyal et al., 2022), KTVIC (Pham et al., 2024), UIT-ViIC (Lam et al., 2020), COCO-vi.}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 3: DỮ LIỆU & KHỬ TRÙNG LẶP SSCD
+% ----------------------------------------------------------------------------
+\secbadge{02}
+\begin{frame}[t]{Dữ liệu và quy trình khử trùng lặp chéo SSCD}{Loại rò rỉ ảnh giữa huấn luyện và kiểm thử trước khi trích đặc trưng}
+  \vspace{0.04cm}
+  \begin{center}
+  \fittable{%
+    \footnotesize
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabular}{llrrrrrr}
+      \toprule
+      Tập dữ liệu & Vai trò & Ảnh gốc & Loại (SSCD) & Ảnh sạch & Số câu & TB (p95) & Vocab ($\ge 5$) \\
+      \midrule
+      \texttt{openviic\_train} & Train chính & 9.088 & \warn{610} & \hi{8.478} & 38.288 & 17,3 (28) & 1.919 \\
+      \texttt{openviic\_val}   & Validation  & 2.011 & 0 & 2.011 & 10.002 & 18,7 (32) & 1.189 \\
+      \texttt{openviic\_test}  & Test trong miền chính & 2.001 & 0 & \hi{2.001} & 10.001 & 17,9 (27) & 1.063 \\
+      \texttt{xm3600\_test}    & Test ngoài miền chính & 3.600 & 0 & \hi{3.600} & 7.350 & 18,0 (30) & 1.536 \\
+      \texttt{ktvic\_test}     & Test ngoài miền phụ & 558 & \warn{401} & \good{157} & 785 & 12,2 (15) & 263 \\
+      \texttt{uitviic\_test}   & Test phụ (thể thao/COCO) & 231 & 0 & 231 & 1.155 & 12,3 (16) & 192 \\
+      \texttt{cocovi\_train}   & Pretrain RQ3 (\texttt{E7}) & 118.287 & \warn{3.851} & \hi{114.436} & 572.481 & 12,8 (19) & 4.298 \\
+      \bottomrule
+    \end{tabular}
+  }
+  \end{center}
+
+  \vspace{0.14cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \subhead{Kiểm chứng lọc trùng SSCD ($\cos \ge 0{,}80$)}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Loại \textbf{401/558} ảnh trùng KTVIC test $\to$ còn đúng \good{157 ảnh sạch}, khớp sát mốc ViCLIP-OT (Tran et al., 2026).
+        \item Loại toàn bộ ảnh UIT-ViIC và 4 ảnh trùng XM3600 khỏi \texttt{cocovi\_train} (giao với mọi tập test $= 0$).
+        \item Kiểm tra trực quan 20 cặp cận biên ($0{,}75$--$0{,}80$): xác nhận ngưỡng $0{,}80$ cân bằng tốt.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Lưu ý khi đọc bảng số kiểm thử}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{Không so ngang CIDEr giữa các tập test:} \texttt{xm3600} chỉ có 2,04 câu/ảnh (vs 5,00) và 41,1\% âm tiết lạ.
+        \item \texttt{ktvic} (157) \& \texttt{uitviic} (231) nhỏ, phương sai cao $\Rightarrow$ kết luận chính dựa vào \texttt{openviic\_test} \& \texttt{xm3600\_test}.
+        \item p95 OpenViIC $= 28$ âm tiết $\Rightarrow$ chốt \texttt{max\_len=32}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 4: KIẾN TRÚC HỆ THỐNG & GIAO THỨC
+% ----------------------------------------------------------------------------
+\secbadge{03}
+\begin{frame}[t]{Kiến trúc hệ thống và giao thức thực nghiệm}{Encoder ảnh đóng băng kết hợp các mô-đun học tự cài đặt}
+  \begin{center}
+    \includegraphics[width=0.90\textwidth,height=0.41\textheight,keepaspectratio]{figures/fig_architecture.png}
+  \end{center}
+
+  \vspace{0.08cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \subhead{Mô-đun tự cài đặt \& chuẩn hóa}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{Decoder:} LSTM+Attention ($\lambda=1{,}0$) và Transformer Pre-LN (3 lớp, 8 đầu, $d=512$).
+        \item \textbf{Độ đo:} Unicode NFC, viết thường, chuẩn dấu thanh, chấm theo \textbf{âm tiết} (không PTBTokenizer/METEOR).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Giao thức huấn luyện \& tái lập}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \texttt{E1}--\texttt{E5} chạy đủ \textbf{3 seed}; \texttt{E6}--\texttt{E7} 2 seed; \texttt{E8}--\texttt{E9} 1 seed (Kaggle T4 $\times 2$, AMP \texttt{fp16}).
+        \item \texttt{openviic\_val} chỉ chọn ckpt \& $\alpha$; test chạy đúng 1 lần; xác minh qua \textbf{110 unit test \texttt{pytest}}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 5: RQ1 & RQ2 — ENCODER x DECODER
+% ----------------------------------------------------------------------------
+\secbadge{04}
+\begin{frame}[t]{RQ1 \& RQ2: Tương tác encoder CLIP và Transformer}{So sánh kiến trúc E1--E5 trên 3 hạt giống (beam3, $\alpha = 0{,}8$, độ đo CIDEr)}
+  \vspace{0.04cm}
+  \begin{center}
+  \fittable{%
+    \footnotesize
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabular}{llrrrr}
+      \toprule
+      Thí nghiệm & Encoder + Decoder & \texttt{openviic\_test} & \texttt{xm3600\_test} & \texttt{ktvic\_test} & \texttt{uitviic\_test} \\
+      \midrule
+      \texttt{E1} & ResNet-50 (49 ô) + LSTM & 48,02 $\pm$ 0,89 & 20,31 $\pm$ 0,70 & 54,76 $\pm$ 2,10 & 7,87 $\pm$ 0,88 \\
+      \texttt{E2} & ResNet-50 (49 ô) + Transformer & 46,99 $\pm$ 0,59 & 21,94 $\pm$ 0,22 & 55,53 $\pm$ 6,96 & 11,90 $\pm$ 1,72 \\
+      \midrule
+      \texttt{E3} & CLIP ViT-B/32 (50 ô) + LSTM & 52,85 $\pm$ 0,25 & 26,61 $\pm$ 0,51 & 61,06 $\pm$ 2,72 & 8,08 $\pm$ 0,94 \\
+      \texttt{E4} & CLIP ViT-B/32 (50 ô) + Transformer & \hi{55,87 $\pm$ 0,51} & \hi{29,86 $\pm$ 0,56} & \hi{63,90 $\pm$ 2,67} & \hi{14,69 $\pm$ 0,97} \\
+      \midrule
+      \texttt{E5} & \textbf{CLIP ViT-B/16 (197 ô) + Transformer} & \good{60,49 $\pm$ 0,70} & \good{31,87 $\pm$ 0,81} & \good{65,04 $\pm$ 1,64} & \good{16,28 $\pm$ 1,84} \\
+      \bottomrule
+    \end{tabular}
+  }
+  \end{center}
+
+  \vspace{0.14cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \subhead{Trả lời trực tiếp RQ1 (ResNet-50)}
+      \begin{itemize}\setlength{\itemsep}{3.5pt}
+        \item \textbf{Hòa trong miền:} \texttt{E2}$-$\texttt{E1} $= -1{,}03$ ($-1{,}1\sigma$, nằm trong nhiễu seed; CIDEr val đều 44,11).
+        \item \textbf{Transformer thắng ngoài miền:} \texttt{XM3600} $+1{,}63$ và \texttt{UIT-ViIC} $+4{,}03$ (đều $+2{,}3\sigma$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Trả lời trực tiếp RQ2 (CLIP ViT)}
+      \begin{itemize}\setlength{\itemsep}{3.5pt}
+        \item \textbf{Tương tác dương rõ rệt:} đổi sang CLIP B/32 giúp LSTM $+4{,}83$ nhưng giúp Transformer tới \good{$+8{,}88$} (\texttt{E4} thắng \texttt{E3} \good{$+3{,}03$}, $+5{,}9\sigma$).
+        \item \textbf{Tăng độ phân giải patch:} \texttt{E5} (197 ô) cộng thêm \good{$+4{,}62$} OpenViIC và \good{$+2{,}01$} XM3600.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.18cm}
+  \slidenote{Trung bình $\pm$ độ lệch chuẩn trên 3 hạt giống. Chênh lệch trên \texttt{ktvic\_test} có độ lệch chuẩn lớn (E2: 6,96) nên chỉ mang tính tham khảo.}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 6: CƠ CHẾ SỤP ĐỔ ATTENTION
+% ----------------------------------------------------------------------------
+\secbadge{04}
+\begin{frame}[t]{Cơ chế RQ2: Sự sụp đổ attention của LSTM}{Đo entropy và đỉnh trực tiếp trên trọng số $\alpha$ thô (60 ảnh \texttt{openviic\_test})}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth,height=0.41\textheight,keepaspectratio]{figures/fig_attention_mechanism.png}
+  \end{center}
+
+  \vspace{0.08cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \subhead{LSTM+Attention (\texttt{E1}, \texttt{E3}): sụp về phẳng}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Tập trung 1--2 từ đầu; từ bước $\ge 4$, entropy đạt \warn{0,998} và đỉnh còn \warn{1,17$\times$} mức đều.
+        \item Đã loại trừ dồn vào CLS (CLS $= 0{,}020 = 1/50$) $\Rightarrow$ thoái hóa thành \textbf{vector trung bình tĩnh}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Transformer (\texttt{E4}, \texttt{E5}): chọn lọc suốt câu}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Trên \texttt{clip\_b32}, \texttt{E4} giữ entropy $0{,}715$--$0{,}775$ và đỉnh TB 8 đầu $\ge \mathbf{8{,}37\times}$ ở bước $\ge 4$.
+        \item Lên \texttt{clip\_b16} (\texttt{E5}, 197 ô), entropy giảm còn $0{,}627$--$0{,}670$ $\Rightarrow$ lời giải trực tiếp cho RQ2.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 7: CHIẾN LƯỢC GIẢI MÃ & ALPHA
+% ----------------------------------------------------------------------------
+\secbadge{04}
+\begin{frame}[t]{Chiến lược giải mã và hệ số phạt độ dài $\alpha$}{So sánh \texttt{greedy}, \texttt{beam3}, \texttt{beam5} trên \texttt{openviic\_test} (3 hạt giống)}
+  \vspace{0.08cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.56\textwidth}
+      \fittable{%
+        \footnotesize
+        \renewcommand{\arraystretch}{1.04}
+        \begin{tabular}{llrrr}
+          \toprule
+          Mô hình & Giải mã & BLEU-4 & CIDEr & ROUGE-L \\
+          \midrule
+          \texttt{E1} (R50+LSTM) & greedy & 27,82 $\pm$ 0,30 & 45,82 $\pm$ 0,73 & 42,66 $\pm$ 0,24 \\
+          & \hi{beam3} & \hi{29,25 $\pm$ 0,57} & \hi{48,02 $\pm$ 0,89} & \hi{43,55 $\pm$ 0,27} \\
+          & beam5 & 28,81 $\pm$ 0,57 & 47,78 $\pm$ 1,32 & 43,18 $\pm$ 0,37 \\
+          \midrule
+          \texttt{E2} (R50+Trans.) & greedy & 27,15 $\pm$ 0,93 & 45,25 $\pm$ 0,86 & 42,29 $\pm$ 0,72 \\
+          & \hi{beam3} & \hi{28,08 $\pm$ 0,39} & \hi{46,99 $\pm$ 0,59} & \hi{42,97 $\pm$ 0,20} \\
+          & beam5 & 27,92 $\pm$ 0,58 & 46,52 $\pm$ 0,76 & 42,69 $\pm$ 0,36 \\
+          \midrule
+          \texttt{E3} (B32+LSTM) & greedy & 30,29 $\pm$ 0,45 & 51,52 $\pm$ 0,64 & 44,87 $\pm$ 0,34 \\
+          & \hi{beam3} & \hi{31,37 $\pm$ 0,13} & \hi{52,85 $\pm$ 0,25} & \hi{45,48 $\pm$ 0,12} \\
+          & beam5 & 31,13 $\pm$ 0,34 & 52,53 $\pm$ 0,31 & 45,12 $\pm$ 0,33 \\
+          \midrule
+          \texttt{E4} (B32+Trans.) & greedy & 30,37 $\pm$ 0,40 & 54,19 $\pm$ 0,77 & 44,92 $\pm$ 0,17 \\
+          & \hi{beam3} & \hi{31,96 $\pm$ 0,32} & \hi{55,87 $\pm$ 0,51} & \hi{45,70 $\pm$ 0,16} \\
+          & beam5 & 31,52 $\pm$ 0,64 & 54,92 $\pm$ 0,14 & 45,14 $\pm$ 0,42 \\
+          \bottomrule
+        \end{tabular}
+      }
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \subhead{Nhất quán trên cả 4 kiến trúc}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item \good{\texttt{beam3} ($\alpha=0{,}8$) thắng tuyệt đối \texttt{greedy}:} tăng $+1{,}33$ đến $+2{,}20$ CIDEr và $+0{,}93$ đến $+1{,}59$ BLEU-4.
+        \item \warn{\texttt{beam5} giảm đều mọi chỉ số} ($-0{,}24$ đến $-0{,}95$ CIDEr) vì beam rộng ưu tiên khuôn câu chung chung an toàn.
+      \end{itemize}
+
+      \vspace{0.35cm}
+      \subhead{Chốt hệ số $\alpha = 0{,}8$ trên \texttt{openviic\_val}}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Quét $\alpha \in [0; 1]$: cả \texttt{E1} (45,26) và \texttt{E4} (55,19) đều đạt đỉnh đúng tại $\alpha = 0{,}8$.
+        \item Dấu $\Delta\text{CIDEr}$ ($\alpha: 0 \to 0{,}8$) khớp 4/4 tập theo độ dài câu tham chiếu (tốt hơn trên \texttt{openviic} \& \texttt{xm3600} câu dài).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 8: RQ3 — COCO DỊCH MÁY
+% ----------------------------------------------------------------------------
+\secbadge{05}
+\begin{frame}[t]{RQ3: Huấn luyện trước trên COCO dịch máy}{114.436 ảnh COCO-vi: tác động tới hiệu năng, lối dịch máy và văn hóa Việt Nam}
+  \vspace{0.08cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.52\textwidth}
+      \subhead{CIDEr trên 4 tập (\texttt{clip\_b32} + Trans.)}
+      \fittable{%
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabular}{lrrrr}
+          \toprule
+          Mô hình & OpenViIC & XM3600 & KTVIC & UIT-ViIC \\
+          \midrule
+          \texttt{E4} (OpenViIC, 3s) & 55,87 & 29,86 & 63,90 & 14,69 \\
+          \texttt{E7} (chỉ COCO-vi, 2s) & \warn{24,70} & 35,72 & 43,15 & \hi{90,41} \\
+          \texttt{E6} (\textbf{E7 $\to$ OpenViIC}, 2s) & \good{62,69} & \good{45,35} & \good{76,71} & 38,69 \\
+          \midrule
+          $\Delta$ (\texttt{E6} $-$ \texttt{E4}) & \good{+6,82} & \good{+15,49} & \good{+12,81} & \good{+24,00} \\
+          \bottomrule
+        \end{tabular}
+      }
+      \vspace{0.25cm}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Chỉ học COCO-vi (\texttt{E7}) thất bại nặng trong miền (24,70), dù đạt 90,41 trên UIT-ViIC (cùng miền COCO, 0 rò rỉ).
+        \item Tinh chỉnh lr $= 1/4$ (\texttt{E6}) \textbf{cao nhất toàn dự án}, vượt cả \texttt{E5} ViT-B/16 (62,69 vs 60,49) và tăng \good{+15,49} trên XM3600.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \subhead{Phân tích ngôn ngữ (\texttt{openviic\_test}, s1)}
+      \fittable{%
+        \footnotesize
+        \renewcommand{\arraystretch}{1.04}
+        \begin{tabular}{lrrr}
+          \toprule
+          Cụm từ (số ảnh xuất hiện) & \texttt{E4} & \texttt{E6} & \texttt{E7} \\
+          \midrule
+          \multicolumn{4}{l}{\emph{Từ vựng văn hóa Việt Nam}} \\
+          áo dài & 43 & \good{44} & \warn{0} \\
+          nón lá & 42 & \good{31} & \warn{0} \\
+          đền / đèn lồng & 24 / 6 & \good{32 / 3} & \warn{0 / 0} \\
+          \midrule
+          \multicolumn{4}{l}{\emph{Lối dịch máy từ tiếng Anh}} \\
+          ``\ldots trên đó'' (\emph{on it}) & 0 & \good{1} & \warn{115} \\
+          ``đứng xung quanh'' & 2 & \good{8} & \warn{144} \\
+          ``đi bộ xuống một con phố'' & 0 & \good{0} & \warn{96} \\
+          ``phía trước của'' / ``của nó'' & 0 / 0 & \good{0 / 0} & \warn{67 / 55} \\
+          \bottomrule
+        \end{tabular}
+      }
+      \vspace{0.18cm}
+      \slidenote{Tinh chỉnh giữ lại hiểu biết thị giác đa dạng của COCO, xóa gần sạch lối dịch máy và khôi phục từ vựng văn hóa Việt Nam.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 9: RQ4 — TOKENIZER TIẾNG VIỆT
+% ----------------------------------------------------------------------------
+\secbadge{05}
+\begin{frame}[t]{RQ4: So sánh đơn vị tách từ tiếng Việt}{Âm tiết (\texttt{E4}), từ ghép \texttt{pyvi} (\texttt{E8}) và BPE (\texttt{E9}) trên cùng kiến trúc \texttt{E4}}
+  \vspace{0.08cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.53\textwidth}
+      \subhead{Kết quả CIDEr (theo âm tiết)}
+      \fittable{%
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabular}{lrrrr}
+          \toprule
+          Mô hình (từ vựng) & OpenViIC & XM3600 & KTVIC & UIT-ViIC \\
+          \midrule
+          \texttt{E4} Âm tiết (1.918, 3s) & 55,87 & 29,86 & 63,90 & 14,69 \\
+          \texttt{E8} Từ ghép \texttt{pyvi} (2.435, 1s) & 56,60 & 29,79 & 69,28 & 12,67 \\
+          \texttt{E9} \textbf{BPE} (3.000, 1s) & \hi{57,09} & \hi{30,88} & \hi{70,10} & \hi{15,19} \\
+          \bottomrule
+        \end{tabular}
+      }
+
+      \vspace{0.34cm}
+      \subhead{Kiểm chứng trần OOV (OpenViIC)}
+      \fittable{%
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabular}{lrrr}
+          \toprule
+          Tokenizer & \% \texttt{<unk>} & Toàn tập (2.001) & Sạch OOV (1.741) \\
+          \midrule
+          \texttt{tok\_bpe} (\texttt{E9}) & \good{0,00\%} & \hi{247,88} & 249,54 \\
+          \texttt{tok\_syllable} (\texttt{E4}) & 0,53\% & 242,36 & 249,54 \\
+          \texttt{tok\_word} (\texttt{E8}) & \warn{1,07\%} & 237,36 & 249,54 \\
+          \bottomrule
+        \end{tabular}
+      }
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \subhead{Trả lời trực tiếp RQ4}
+      \begin{itemize}\setlength{\itemsep}{4.5pt}
+        \item \textbf{Từ ghép \texttt{pyvi} (\texttt{E8}) không hơn rõ rệt:} ngang \texttt{E4} trên XM3600 (29,79 vs 29,86), giảm trên UIT-ViIC, nhưng \warn{gấp đôi \texttt{<unk>}} (1,07\% vs 0,53\%).
+        \item \textbf{BPE (\texttt{E9}) nhỉnh nhất ở cả 4 tập}, song biên độ nhỏ ($\approx +1$ CIDEr trên tập lớn, mới 1 seed).
+        \item \textbf{Trần OOV:} trên 1.741 ảnh sạch OOV, cả 3 đạt đúng trần \textbf{249,54}; lợi thế BPE chủ yếu do 0\% OOV.
+        \item \hi{Kết luận:} tách âm tiết là chuẩn mặc định gọn nhẹ, ổn định, ít phụ thuộc ngoài.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 10: RQ5 — TÌM ẢNH BẰNG CÂU TIẾNG VIỆT
+% ----------------------------------------------------------------------------
+\secbadge{06}
+\begin{frame}[t]{RQ5: Tìm ảnh bằng câu tiếng Việt (\texttt{R1}--\texttt{R4})}{Đối sánh tinh chỉnh LiT với zero-shot, mốc mạnh Jina CLIP v2 và đối chứng BM25}
+  \vspace{0.04cm}
+  \begin{center}
+  \fittable{%
+    \footnotesize
+    \renewcommand{\arraystretch}{1.10}
+    \begin{tabular}{llrrrrrr}
+      \toprule
+      & & \multicolumn{4}{c}{\texttt{openviic\_test}} & \multicolumn{2}{c}{\texttt{xm3600\_test}} \\
+      \cmidrule(lr){3-6}\cmidrule(lr){7-8}
+      ID & Phương pháp & T2I R@1 & T2I R@5 & T2I R@10 & Mean & T2I R@1 & Mean \\
+      \midrule
+      \texttt{R1} & OpenCLIP zero-shot & 24,81 & 45,29 & 55,24 & 51,27 & 54,05 & 79,67 \\
+      \texttt{R2} & \textbf{LiT tinh chỉnh (6 lớp XLM-R)} & \good{28,32} & \good{50,23} & \good{60,02} & \good{53,32} & \good{58,59} & \good{81,31} \\
+      \texttt{R3} & Jina CLIP v2 (mốc mạnh 865M) & 30,07 & 52,09 & 61,77 & 53,96 & 63,86 & 83,85 \\
+      \texttt{R4} & Caption \texttt{E5} + BM25 (3 seed) & \warn{6,21} & 16,16 & 22,53 & \warn{14,01} & \warn{3,09} & \warn{7,34} \\
+      \bottomrule
+    \end{tabular}
+  }
+  \end{center}
+
+  \vspace{0.14cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \subhead{Hiệu quả LiT (\texttt{R2}) \& sụp đổ BM25 (\texttt{R4})}
+      \begin{itemize}\setlength{\itemsep}{3.5pt}
+        \item \texttt{R2} vượt \texttt{R1} ở cả hai miền (\good{+3,51} OpenViIC, \good{+4,53} XM3600 T2I R@1) $\Rightarrow$ bảo toàn tổng quát hóa đa ngữ.
+        \item Chỉ tinh chỉnh nhánh chữ ($\approx$150M), \texttt{R2} bám sát mốc 865M \texttt{R3} trong miền (chênh 1,75 điểm).
+        \item \texttt{R4} sụp đổ vì câu sinh ngắn ($\approx$15 âm tiết) mất chi tiết phụ và BM25 không khớp được từ đồng nghĩa.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Phân tích lỗi \& kiểm chứng kỹ thuật}
+      \begin{itemize}\setlength{\itemsep}{3.5pt}
+        \item \textbf{Bẫy chọn checkpoint:} chọn theo \texttt{mean} 6 chỉ số lấy epoch 5 (\texttt{i2t} kéo lên) làm XM3600 tụt còn 75,85 ($<$ \texttt{R1}); chọn đúng \texttt{t2i} lấy epoch 1 $\to$ \good{81,31}.
+        \item \textbf{T2I R@1 phẳng theo độ dài câu} ($\approx 28$--$29\%$); lỗi nặng tập trung ở \emph{màu sắc, vị trí, số lượng}.
+        \item Phát hiện \& vá lỗi buffer RoPE gây NaN thầm lặng trên \texttt{transformers} 5.x khi chạy \texttt{R3}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 11: PHÂN TÍCH LỖI 150 ẢNH & BẪY CHỌN CHECKPOINT
+% ----------------------------------------------------------------------------
+\secbadge{06}
+\begin{frame}[t]{Phân tích lỗi 150 ảnh và bẫy chọn checkpoint}{100 ảnh OpenViIC + 50 ảnh XM3600 (\texttt{E5\_s1}) và đường cong validation \texttt{R2}}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth,height=0.41\textheight,keepaspectratio]{figures/fig_error_and_lit.png}
+  \end{center}
+
+  \vspace{0.08cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      \subhead{Phân bố lỗi \texttt{E5\_s1} (150 ảnh thật)}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Tỉ lệ \textbf{đúng} giảm gần một nửa khi ra ngoài miền ($53\% \to 28\%$); lỗi \textbf{sai vật thể} tăng $2{,}5\times$ ($18\% \to 46\%$).
+        \item Tổng câu còn lỗi chiếm \warn{55,33\%} dù CIDEr đạt 60,49 (sai màu 8,7\%, lặp 8,0\%, đếm sai 6,0\%).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Bẫy chọn checkpoint \texttt{R2} (\texttt{T2I} vs \texttt{Mean})}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Trên \texttt{openviic\_val}, chiều \texttt{i2t} tăng liên tục ($61{,}8 \to 66{,}1$) kéo \texttt{mean} lên đỉnh ở epoch 5, còn \texttt{t2i} giảm từ epoch 1.
+        \item Cùng 1 lần train, đổi tiêu chí \texttt{mean} $\to$ \texttt{t2i} đổi XM3600 từ \warn{75,85 ($-3{,}82$)} thành \good{81,31 ($+1{,}64$)}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 12: VÍ DỤ ĐỊNH TÍNH THỰC TẾ & BẪY CIDER
+% ----------------------------------------------------------------------------
+\secbadge{06}
+\begin{frame}[t]{Ví dụ định tính thực tế và bẫy độ đo CIDEr}{Minh họa thiên lệch miền, lặp khuôn câu và ca \texttt{fb548bd4e87c660b} trên XM3600}
+  \begin{center}
+    \includegraphics[width=0.84\textwidth,height=0.61\textheight,keepaspectratio]{figures/fig_qualitative_examples.jpg}
+  \end{center}
+
+  \vspace{0.06cm}
+  \callout{\textbf{Cảnh báo bẫy CIDEr (Hình d):} \texttt{E3} đạt \textbf{296,85} (hạng 2 XM3600) dù bịa \emph{``đứng cạnh một chiếc xe máy''} vì trùng tiền tố khuôn mẫu; trong khi \textbf{\texttt{E6} (RQ3)} nhận đúng hành động \emph{``đang chạy trên đường''}.}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 13: TỔNG HỢP 5 RQ, DEMO & HẠN CHẾ (THEO TRANG 15 TEMPLATE)
+% ----------------------------------------------------------------------------
+\secbadge{07}
+\begin{frame}[t]{Tổng hợp 5 RQ, Demo Gradio và Hạn chế}{Tổng kết bằng chứng thực nghiệm và phạm vi giới hạn của đề tài}
+  \vspace{0.04cm}
+  \begin{center}
+  \fittable{%
+    \footnotesize
+    \renewcommand{\arraystretch}{1.14}
+    \begin{tabular}{@{}p{2.45cm}p{5.80cm}p{5.80cm}@{}}
+      \toprule
+      Câu hỏi & Bằng chứng định lượng chính & Ý nghĩa \& giới hạn \\
+      \midrule
+      \textbf{RQ1:} R50 LSTM vs Trans. &
+      OpenViIC hòa (48,02 vs 46,99; $-1{,}1\sigma$); ngoài miền Trans. hơn XM3600 $+1{,}63$, UIT-ViIC $+4{,}03$. &
+      Trên encoder yếu, ưu thế Transformer chỉ lộ khi lệch miền; không kết luận chung từ in-domain. \\
+      \midrule
+      \textbf{RQ2:} Đặc trưng CLIP &
+      \texttt{E4} thắng \texttt{E3} $+3{,}03$ ($+5{,}9\sigma$); \texttt{E5} đạt 60,49 / 31,87. LSTM sụp (ent. 0,998), Trans. giữ $8{,}37\times$. &
+      Giải thích cơ chế bằng đo attention thô; \texttt{beam3} ($\alpha=0{,}8$) thắng đều \texttt{greedy} \& \texttt{beam5}. \\
+      \midrule
+      \textbf{RQ3:} COCO dịch máy &
+      \texttt{E6} đạt đỉnh \good{62,69} OpenViIC ($+6{,}82$), \good{45,35} XM3600 ($+15{,}49$); xóa lối dịch máy ($144 \to 8$). &
+      Mới chạy 2 seed (\texttt{E6} vs \texttt{E5} $+2{,}20 < 2\sigma$) và dùng từ vựng mở rộng \texttt{tok\_syllable\_rq3}. \\
+      \midrule
+      \textbf{RQ4:} Tokenizer VN &
+      \texttt{E9} BPE (57,09 / 30,88) nhỉnh nhẹ \texttt{E4} (55,87 / 29,86); \texttt{E8} từ ghép nhân đôi \texttt{<unk>} (1,07\%). &
+      Trần sạch OOV đều 249,54; chênh lệch chủ yếu do OOV (0\% vs 0,53\%); mới chạy 1 seed. \\
+      \midrule
+      \textbf{RQ5:} Tìm ảnh T2I &
+      \texttt{R2} LiT thắng \texttt{R1} $+3{,}51$ OpenViIC \& $+4{,}53$ XM3600; \texttt{R4} BM25 sụp còn 6,21\% / 3,09\%. &
+      Cần chọn ckpt đúng chiều \texttt{t2i}; còn yếu ở màu sắc, đếm, vị trí; nên thử lr nhỏ hơn $2\times 10^{-5}$. \\
+      \bottomrule
+    \end{tabular}
+  }
+  \end{center}
+
+  \vspace{0.18cm}
+  \callout{\textbf{Demo cục bộ (\texttt{app/demo.py} · Gradio):} 2 tab chạy trên CPU -- Tìm ảnh (\texttt{R2} + vector \texttt{pooled}) \& Sinh chú thích (\texttt{E5}, chọn \texttt{greedy}/\texttt{beam3}/\texttt{beam5}), kèm video dự phòng. \textbf{Hạn chế chung:} tập \texttt{ktvic}/\texttt{uitviic} nhỏ; backbone đóng băng yếu ở đếm/OCR; CIDEr nhạy n-gram khuôn mẫu.}
+\end{frame}
+
+% ----------------------------------------------------------------------------
+% SLIDE 14: CẢM ƠN (THEO TRANG 16 TEMPLATE VNU-UET)
+% ----------------------------------------------------------------------------
+\begin{frame}[t]
+  \vspace{0.18cm}
+  \hfill\includegraphics[height=0.84cm]{figures/fig_uet_emblem.png}
+
+  \vspace{1.85cm}
+  \begin{center}
+    {\bfseries\fontsize{24}{28}\selectfont\color{navy}Cảm ơn Thầy/Cô và các bạn đã lắng nghe!}
+
+    \vspace{0.55cm}
+    {\fontsize{13.5}{16.5}\selectfont\color{navy}Chú thích ảnh và Tìm ảnh bằng câu tiếng Việt -- Đề tài 05}
+
+    \vspace{0.48cm}
+    {\fontsize{11}{14.5}\selectfont\color{muted}
+      Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội (VNU-UET)\\
+      Trương Huy Hoàng \;\textperiodcentered\; Dương Việt Hưng \;\textperiodcentered\; Dương Quang Minh}
+  \end{center}
+\end{frame}
+
+\end{document}

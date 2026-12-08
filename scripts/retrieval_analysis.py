@@ -1,4 +1,4 @@
-"""Phân tích kết quả tìm ảnh cho báo cáo RQ5 (HUONG_DAN_C ngày 13-14).
+"""Phân tích kết quả tìm ảnh cho báo cáo RQ5.
 
     python scripts/retrieval_analysis.py --split openviic_test \
         --data-root <data_root> --feat-root <feat_root> \

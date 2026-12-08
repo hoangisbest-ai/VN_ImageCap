@@ -1,4 +1,4 @@
-"""Vòng train chung theo G7 (HUONG_DAN_B ngày 3).
+"""Vòng train chung theo chuẩn G7.
 
 python -m src.train --config configs/E1.yaml --seed 1 [--resume runs/E1_s1/last.pt]
 """
@@ -24,13 +24,13 @@ from src.models import build_model
 from src.tokenizers import load_tokenizer
 
 try:
-    from src.decoding.search import greedy_decode  # G6, mảng C
+    from src.decoding.search import greedy_decode  # G6
 except ImportError:
     greedy_decode = None
 
 
 def greedy_fallback(model, feats, max_len, bos_id, eos_id, return_attn=False):
-    # shortcut: greedy tạm để train chạy được trước khi mảng C giao src/decoding (G6); có rồi thì tự dùng bản của C
+    # greedy tạm dùng làm fallback khi chưa có module decoding G6; mặc định dùng src.decoding.search
     # return_attn=True: trả thêm danh sách tensor α [số từ, T], mỗi hàng ứng với một từ sinh ra
     state = model.init_state(feats)
     prefix = torch.full((feats.size(0), 1), bos_id, dtype=torch.long, device=feats.device)

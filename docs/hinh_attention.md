@@ -23,7 +23,7 @@ Giá trị vẽ lên ảnh là **tỉ số của α so với mức đều**, tí
 
 ### Hai lỗi đã sửa trong `scripts/plot_attention.py`
 
-File này thuộc **mảng B** — cả hai lỗi đều khiến hình nói sai về mô hình, **cần báo lại**.
+Cả hai lỗi dưới đây trong `scripts/plot_attention.py` đều khiến bản đồ attention phản ánh sai hành vi của mô hình và đã được khắc phục triệt để.
 
 **Lỗi 1 — `imshow` không có `vmin`/`vmax`.** Bản cũ gọi `imshow(m, cmap="jet")`, nên matplotlib
 co giãn *từng ô theo min–max của riêng ô đó*. Với bản đồ attention gần như phẳng, việc đó biến

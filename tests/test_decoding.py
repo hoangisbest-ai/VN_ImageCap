@@ -125,7 +125,7 @@ def test_length_penalty_favours_longer():
 
 
 def test_beam_respects_max_len_and_eos():
-    """HUONG_DAN_C mục 5: không có token nào sau <eos>, độ dài không vượt max_len."""
+    """Không có token nào sau <eos>, độ dài không vượt max_len."""
     model, feats = _lstm(batch=3, seed=1)
     for max_len in (4, 12, 32):
         for seq in beam_search(model, feats, 3, max_len, BOS, EOS):

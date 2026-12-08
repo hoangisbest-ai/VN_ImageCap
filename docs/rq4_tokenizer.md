@@ -16,7 +16,7 @@ Cả ba cấu hình giữ nguyên toàn bộ kiến trúc Transformer, đặc tr
 
 ## 2. Kết quả trên 4 tập kiểm thử
 
-*(Số `E4` gồm trung bình ± đlc 3 seed từ `report/tables/results.md`, kèm `E4_s1` ở `report/rq3_nhap.md` để đối chiếu cùng seed 1).*
+*(Số `E4` gồm trung bình ± đlc 3 seed từ `report/tables/results.md`, kèm `E4_s1` ở `docs/rq3_cocovi.md` để đối chiếu cùng seed 1).*
 
 | Tập kiểm thử | Mô hình | BLEU-1 | BLEU-2 | BLEU-3 | BLEU-4 | CIDEr | ROUGE-L |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -46,7 +46,7 @@ Cả ba cấu hình giữ nguyên toàn bộ kiến trúc Transformer, đặc tr
 
 2. **Tất cả tokenizer đều được chấm công bằng theo âm tiết, và khoảng cách một phần đến từ mức trần OOV:**
    - Trong `src/eval/caption_metrics.py`, cả câu dự đoán lẫn câu tham chiếu đều qua `normalize()` trước khi tính metric (`_`, dấu câu bị đổi thành khoảng trắng), nên việc `WordTokenizer` sinh từ ghép có `_` (như `xung_quanh`) không làm hỏng n-gram.
-   - Thực nghiệm đo mức trần do mảng C kiểm chứng trên `openviic_test` (`docs/ai_usage.md` mục RQ4): khi đưa chính câu tham chiếu qua `decode(encode(·))` rồi chấm bằng `caption_metrics`:
+   - Thực nghiệm đo mức trần kiểm chứng trên `openviic_test` (`docs/ai_usage.md` mục RQ4): khi đưa chính câu tham chiếu qua `decode(encode(·))` rồi chấm bằng `caption_metrics`:
 
 | Tokenizer | Tỉ lệ `<unk>` | Trần trên toàn bộ 2.001 ảnh | Trần trên 1.741 ảnh sạch OOV |
 |---|---:|---:|---:|

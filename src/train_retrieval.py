@@ -1,4 +1,4 @@
-"""R2 — tinh chỉnh nhánh văn bản kiểu LiT bằng InfoNCE (mảng C, HUONG_DAN_C ngày 10-12).
+"""R2 — tinh chỉnh nhánh văn bản kiểu LiT bằng InfoNCE.
 
     python -m src.train_retrieval --config configs/R2.yaml [--seed 1]
 
@@ -148,8 +148,8 @@ def main():
     model.train()
     groups = split_text_parameters(model, tcfg.get("freeze_layers", 6))
     # Trọng số pretrained mang sẵn logit_scale = ln(100), đúng bằng trần clamp, nên nếu
-    # để nguyên thì temperature chỉ giảm được chứ không học hai chiều. HUONG_DAN_C yêu
-    # cầu khởi tạo lại ở log(1/0,07) = 2,659 (temperature 0,07 như CLIP gốc).
+    # để nguyên thì temperature chỉ giảm được chứ không học hai chiều. Khởi tạo lại
+    # ở log(1/0,07) = 2,659 (temperature 0,07 như CLIP gốc).
     logit_scale = model.logit_scale
     with torch.no_grad():
         logit_scale.fill_(float(np.log(1 / 0.07)))

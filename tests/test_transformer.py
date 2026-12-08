@@ -1,4 +1,4 @@
-"""Kiểm thử bắt buộc cho Transformer decoder (HUONG_DAN_C mục 5): eval mode, fp32."""
+"""Kiểm thử cho Transformer decoder: eval mode, fp32, mask nhân quả và độ dài."""
 import sys
 from pathlib import Path
 
@@ -117,7 +117,7 @@ def test_attention_mask_blocks_future():
 
 @pytest.mark.parametrize("n_tokens,grid", [(49, 7), (50, 7), (196, 14), (197, 14)])
 def test_cross_attention_feeds_plot_attention(n_tokens, grid):
-    """Bản đồ cross-attention phải dựng được lưới vuông cho cả 3 encoder (ngày 13-14).
+    """Bản đồ cross-attention phải dựng được lưới vuông cho cả 3 encoder.
 
     resnet50 49, clip_b32 50 (1 CLS + 49), clip_b16 197 (1 CLS + 196).
     """

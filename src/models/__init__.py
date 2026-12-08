@@ -9,7 +9,6 @@ def build_model(cfg_model: dict, feat_dim: int, vocab_size: int) -> CaptionModel
 
         return LSTMAttention(cfg_model, feat_dim, vocab_size)
     if kind == "transformer":
-        # Mảng C thêm src/models/transformer_decoder.py
         from src.models.transformer_decoder import TransformerDecoder
 
         return TransformerDecoder(cfg_model, feat_dim, vocab_size)

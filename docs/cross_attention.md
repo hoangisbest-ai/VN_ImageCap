@@ -1,6 +1,6 @@
 # Cross-attention của Transformer: nó không sụp, và đó là lời giải cho RQ2
 
-PLAN dòng 88 giao phần cross-attention cho mảng C. Tài liệu này là nửa sau của câu chuyện mà
+Phân tích cross-attention của Transformer là nửa sau của câu chuyện mà
 [hinh_attention.md](hinh_attention.md) mở ra ở nửa đầu: attention của LSTM **sụp về gần như đều**
 sau 1–2 từ. Câu hỏi còn lại là Transformer có bị vậy không. **Không.**
 

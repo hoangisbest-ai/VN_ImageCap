@@ -69,8 +69,8 @@ nhiều nhất chính ở nơi lệch miền nặng nhất.
 - Nêu rõ `ktvic_test` và `uitviic_test` nhỏ, chỉ dùng để minh họa xu hướng.
 - Nêu rõ `xm3600_test` có 2,04 câu/ảnh nên CIDEr của nó không cùng thang với ba tập kia.
 
-Số trong bảng là beam3 với **α = 0,8**, chốt bằng cách quét trên `openviic_val` đúng như
-`plan/PLAN.md` yêu cầu — xem [chon_alpha.md](chon_alpha.md). Đừng so số ở α = 0,8 với số ở
+Số trong bảng là beam3 với **α = 0,8**, chốt bằng cách quét trên `openviic_val` theo đúng
+giao thức thực nghiệm — xem [chon_alpha.md](chon_alpha.md). Đừng so số ở α = 0,8 với số ở
 α = 0 từ bản nháp cũ: mức tăng không đều, nên trộn hai α vào một bảng là so sai.
 `make_tables.py` sẽ báo động nếu điều đó xảy ra.
 

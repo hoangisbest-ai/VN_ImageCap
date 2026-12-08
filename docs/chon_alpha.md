@@ -1,6 +1,6 @@
 # Chốt α của beam search
 
-`plan/PLAN.md` quy định hệ số phạt độ dài α của beam search được **chọn một lần trên val rồi
+Giao thức thực nghiệm quy định hệ số phạt độ dài α của beam search được **chọn một lần trên val rồi
 dùng chung cho mọi mô hình**. Tài liệu này ghi lại việc chọn đó.
 
 **Kết luận: α = 0,8.** Mọi số test trong `report/tables/results.md` dùng giá trị này.
@@ -14,7 +14,7 @@ nên beam ưu ái câu ngắn; α càng lớn thì câu dài càng đỡ bị ph
 ## Quét trên `openviic_val`
 
 Quét trên **hai kiến trúc khác nhau** để biết lựa chọn có phụ thuộc mô hình hay không — vì
-PLAN bắt dùng chung một α, nếu hai mô hình đòi hai α khác nhau thì phải nói rõ là đã thỏa hiệp.
+giao thức yêu cầu dùng chung một α, nếu hai mô hình đòi hai α khác nhau thì phải nói rõ là đã thỏa hiệp.
 
 | α | E1 CIDEr | E1 BLEU-4 | E4 CIDEr | E4 BLEU-4 |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ PLAN bắt dùng chung một α, nếu hai mô hình đòi hai α khác nhau th�
 **Cả hai đỉnh tại α = 0,8, và cả hai đều tụt ở α = 1,0.** Không phải thỏa hiệp, nên α = 0,8
 dùng chung được mà không cần ghi chú gì thêm.
 
-Tiêu chí là CIDEr, theo đúng PLAN dòng 69 ("CIDEr val cao nhất"). Nhưng phải nói rõ đánh đổi:
+Tiêu chí là CIDEr ("CIDEr val cao nhất"). Nhưng phải nói rõ đánh đổi:
 **BLEU-4 giảm** khi α tăng (E1: 29,13 → 28,76; E4: 33,94 → 33,30), vì BLEU-4 có phạt độ dài còn
 CIDEr thì không. Chọn α theo CIDEr nghĩa là chấp nhận câu dài hơn một chút và BLEU-4 thấp hơn
 một chút. ROUGE-L gần như không đổi.
@@ -98,7 +98,7 @@ Hai điều rút ra:
    tức đúng tập mà α được tinh chỉnh cho. Dù vậy đó vẫn là tập cho số chính của báo cáo, nên
    việc chấm lại vẫn cần.
 
-2. **α = 0,8 vẫn là lựa chọn đúng theo giao thức.** PLAN bắt chọn một α trên val rồi dùng chung;
+2. **α = 0,8 vẫn là lựa chọn đúng theo giao thức.** Giao thức bắt chọn một α trên val rồi dùng chung;
    chọn α riêng cho từng tập test là tinh chỉnh trên test, không được phép. Và hai tập bị hại là
    hai tập **nhỏ nhất** (157 và 231 ảnh), vốn đã được ghi là không kết luận được gì, còn hai tập
    quyết định kết luận (`openviic_test` 2.001 ảnh và `xm3600_test` 3.600 ảnh) thì đều **tốt hơn**.
@@ -112,7 +112,7 @@ giữa các cột tập test, xem [cach_doc_so_test.md](cach_doc_so_test.md).
 - Chấm lại ở α khác là **ghi đè** `<run>/results/<split>_<decode>.json`, vì tên file không chứa
   α (hợp đồng G8). Giá trị α dùng thật nằm trong trường `alpha` của chính file đó, và
   `scripts/make_tables.py` in nó ra dưới tiêu đề bảng — nếu bảng trộn nhiều α thì nó báo động.
-- PLAN dòng 71 nói test chạy đúng một lần cho mỗi cấu hình cuối. Lần chấm lại này không vi phạm:
+- Theo quy ước đánh giá, tập test chạy đúng một lần cho mỗi cấu hình cuối. Lần chấm lại này không vi phạm:
   α là một phần của cấu hình giải mã, và cấu hình cuối bây giờ là α = 0,8. Số ở α = 0 không còn
   được dùng ở đâu nữa.
 - Quét chỉ chạy trên `openviic_val` với seed 1. Chưa kiểm α trên seed khác hay trên tập val

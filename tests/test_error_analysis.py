@@ -58,7 +58,11 @@ def test_sample_rows_is_deterministic_balanced_and_merges_predictions(tmp_path):
     split_counts = Counter(r["split"] for r in rows_b)
     assert split_counts == {"openviic_test": 100, "xm3600_test": 50}
     assignee_counts = Counter(r["nguoi_gan"] for r in rows_b)
-    assert assignee_counts == {"A": 50, "B": 50, "C": 50}
+    assert assignee_counts == {
+        "Trương Huy Hoàng": 50,
+        "Dương Việt Hưng": 50,
+        "Dương Quang Minh": 50,
+    }
     assert all(r["caption_du_doan"].startswith("dự đoán ") for r in rows_b if r["split"] == "openviic_test")
     assert all(r["caption_du_doan"] == "" for r in rows_b if r["split"] == "xm3600_test")
 
@@ -66,10 +70,10 @@ def test_sample_rows_is_deterministic_balanced_and_merges_predictions(tmp_path):
 def test_summarize_csv_computes_counts_and_percentages(tmp_path):
     csv_path = tmp_path / "labeled.csv"
     rows = [
-        {"stt": 1, "split": "openviic_test", "image_id": "1", "file_name": "1.jpg", "nguoi_gan": "A", "caption_du_doan": "a", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "đúng", "ghi_chu": ""},
-        {"stt": 2, "split": "openviic_test", "image_id": "2", "file_name": "2.jpg", "nguoi_gan": "B", "caption_du_doan": "b", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "sai vật thể", "ghi_chu": ""},
-        {"stt": 3, "split": "xm3600_test", "image_id": "3", "file_name": "3.jpg", "nguoi_gan": "C", "caption_du_doan": "c", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "Đếm Sai", "ghi_chu": ""},
-        {"stt": 4, "split": "xm3600_test", "image_id": "4", "file_name": "4.jpg", "nguoi_gan": "A", "caption_du_doan": "d", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "", "ghi_chu": ""},
+        {"stt": 1, "split": "openviic_test", "image_id": "1", "file_name": "1.jpg", "nguoi_gan": "Trương Huy Hoàng", "caption_du_doan": "a", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "đúng", "ghi_chu": ""},
+        {"stt": 2, "split": "openviic_test", "image_id": "2", "file_name": "2.jpg", "nguoi_gan": "Dương Việt Hưng", "caption_du_doan": "b", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "sai vật thể", "ghi_chu": ""},
+        {"stt": 3, "split": "xm3600_test", "image_id": "3", "file_name": "3.jpg", "nguoi_gan": "Dương Quang Minh", "caption_du_doan": "c", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "Đếm Sai", "ghi_chu": ""},
+        {"stt": 4, "split": "xm3600_test", "image_id": "4", "file_name": "4.jpg", "nguoi_gan": "Trương Huy Hoàng", "caption_du_doan": "d", "tham_chieu_1": "r1", "tham_chieu_2": "r2", "nhan_loi": "", "ghi_chu": ""},
     ]
     write_sheet_csv(rows, csv_path)
     stats = summarize_csv(csv_path)

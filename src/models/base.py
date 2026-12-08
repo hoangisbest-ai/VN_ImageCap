@@ -1,8 +1,4 @@
-"""Interface G5 cho mọi decoder (mảng C định nghĩa; B và C cài đặt).
-
-Bản tối thiểu do mảng B viết đúng theo PLAN.md (G5) để LSTM có lớp cha.
-Mảng C giữ quyền sửa file này.
-"""
+"""Interface chung (G5) cho các bộ giải mã (LSTM + Attention và Transformer)."""
 from typing import Dict, Optional, Tuple
 
 import torch

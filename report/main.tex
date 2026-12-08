@@ -3,9 +3,26 @@
 
 \usepackage[final]{acl}
 \usepackage{fontspec}
-\setmainfont{TeX Gyre Termes}
-\setsansfont{TeX Gyre Heros}
-\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\setmainfont{texgyretermes}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic
+]
+\setsansfont{texgyreheros}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic
+]
+\setmonofont{DejaVuSansMono}[
+  Extension      = .ttf,
+  UprightFont    = *,
+  BoldFont       = *-Bold,
+  Scale          = 0.84
+]
 
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
@@ -315,12 +332,12 @@ Chúng tôi đã xây dựng bộ thực nghiệm chuẩn hóa và khử trùng 
 % ============================================================================
 
 \paragraph{Đóng góp thành viên.}
-\textbf{Mảng A (Trương Huy Hoàng -- 24022341):} chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và \texttt{evaluate.py}, thí nghiệm \texttt{E8}--\texttt{E9}, \texttt{R4}, đánh giá giải mã Bảng~\ref{tab:decoding}, script tạo bảng LaTeX \texttt{make\_tables.py}, tổng hợp phân tích lỗi 150 ảnh và giao diện demo Gradio.
-\textbf{Mảng B (Dương Việt Hưng -- 24022347):} trích xuất toàn bộ đặc trưng ảnh (ResNet-50, CLIP ViT-B/32, ViT-B/16, COCO-vi), \texttt{CaptionDataset}, vòng huấn luyện chung, bộ giải mã LSTM + Attention, thí nghiệm \texttt{E1, E3, E6, E7} và phân tích RQ3 cùng attention LSTM.
-\textbf{Mảng C (Dương Quang Minh -- 24022401):} bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi \texttt{R1}--\texttt{R3} (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thí nghiệm \texttt{E2, E4, E5}, phân tích cross-attention và backend demo. Cả ba thành viên cùng thực hiện gán nhãn lỗi 150 ảnh, review chéo mã nguồn và hoàn thiện báo cáo.
+\textbf{Trương Huy Hoàng (24022341):} chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và \texttt{evaluate.py}, thí nghiệm \texttt{E8}--\texttt{E9}, \texttt{R4}, đánh giá giải mã Bảng~\ref{tab:decoding}, script tạo bảng LaTeX \texttt{make\_tables.py}, tổng hợp phân tích lỗi 150 ảnh và giao diện demo Gradio.
+\textbf{Dương Việt Hưng (24022347):} trích xuất toàn bộ đặc trưng ảnh (ResNet-50, CLIP ViT-B/32, ViT-B/16, COCO-vi), \texttt{CaptionDataset}, vòng huấn luyện chung, bộ giải mã LSTM + Attention, thí nghiệm \texttt{E1, E3, E6, E7} và phân tích RQ3 cùng attention LSTM.
+\textbf{Dương Quang Minh (24022401):} bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi \texttt{R1}--\texttt{R3} (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thí nghiệm \texttt{E2, E4, E5}, phân tích cross-attention và backend demo. Cả ba thành viên cùng thực hiện gán nhãn lỗi 150 ảnh, rà soát chéo mã nguồn và hoàn thiện báo cáo.
 
 \paragraph{Khai báo sử dụng công cụ AI.}
-Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.6/5.5, mảng B và C) để hỗ trợ sinh mã khung, viết unit test, gỡ lỗi tương thích thư viện và tổng hợp nháp phân tích, được ghi chép đầy đủ trong tệp \texttt{docs/ai\_usage.md} của kho mã nguồn. Toàn bộ mã nguồn được kiểm chứng bằng bộ 110 unit test tự động (\texttt{pytest}) cùng cổng \emph{overfit 1 batch}, và mọi thí nghiệm huấn luyện/đánh giá thật đều do thành viên trực tiếp thực thi trên Kaggle GPU, đối chiếu chéo số liệu giữa các mảng và tự xem trực quan toàn bộ 150 ảnh phân tích lỗi. Các thành viên hoàn toàn chịu trách nhiệm về độ chính xác của mã nguồn, số liệu và nội dung bài báo.
+Nhóm sử dụng Antigravity (Gemini) và Claude Code (Claude Opus 4.6/5.5) để hỗ trợ sinh mã khung, viết unit test, gỡ lỗi tương thích thư viện và tổng hợp nháp phân tích, được ghi chép đầy đủ theo từng thành viên trong tệp \texttt{docs/ai\_usage.md} của kho mã nguồn. Toàn bộ mã nguồn được kiểm chứng bằng bộ 110 unit test tự động (\texttt{pytest}) cùng cổng \emph{overfit 1 batch}; mọi thí nghiệm huấn luyện và đánh giá thật đều do thành viên trực tiếp thực thi trên Kaggle GPU, đối chiếu chéo số liệu giữa các phần việc và tự xem trực quan toàn bộ 150 ảnh phân tích lỗi. Các thành viên hoàn toàn chịu trách nhiệm về độ chính xác của mã nguồn, số liệu và nội dung bài báo.
 
 \bibliography{references}
 

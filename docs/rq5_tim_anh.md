@@ -61,8 +61,7 @@ nên viết sai không tốn một epoch. Chiều đúng do **tên đề tài** 
 nhìn số rồi chọn.
 
 Một quan sát còn tồn: epoch tốt nhất cho `t2i` là **epoch 1 trên 5**, tức càng tinh chỉnh càng
-tệ ở chiều cần thiết. Có thể `lr_encoder = 2e-5` hơi cao. Chưa thử mức thấp hơn vì
-`plan/PLAN.md` chốt siêu tham số của R2; đây là biến thể đáng chạy nếu còn thời gian.
+tệ ở chiều cần thiết. Có thể `lr_encoder = 2e-5` hơi cao. Chưa thử mức thấp hơn vì siêu tham số của R2 được giữ cố định theo cấu hình ban đầu; đây là biến thể đáng chạy nếu mở rộng thêm.
 
 ## Phân tích RQ5
 

@@ -1,4 +1,4 @@
-"""CaptionDataset theo G4 (HUONG_DAN_B ngày 3)."""
+"""CaptionDataset theo chuẩn G4."""
 import json
 from pathlib import Path
 from typing import Dict, List

@@ -1,4 +1,4 @@
-"""Giải mã caption: greedy và beam search (G6, mảng C).
+"""Giải mã caption: greedy và beam search (chuẩn G6).
 
 Hai hàm chỉ nói chuyện với decoder qua hợp đồng G5 (`src/models/base.py`):
 

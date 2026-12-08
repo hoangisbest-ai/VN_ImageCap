@@ -1,4 +1,4 @@
-"""Tìm ảnh bằng câu tiếng Việt — R1 zero-shot và InfoNCE cho R2 (mảng C).
+"""Tìm ảnh bằng câu tiếng Việt — R1 zero-shot và InfoNCE cho R2.
 
 R1: OpenCLIP `xlm-roberta-base-ViT-B-32` (laion5b_s13b_b90k) — nhánh văn bản đa ngữ
 nên mã hóa thẳng tiếng Việt, không cần dịch. Embedding ảnh lấy từ `pooled.npy` (G2),
@@ -99,7 +99,7 @@ def load_clip(device: torch.device, pretrained: bool = True):
 def load_r2(checkpoint, device, pretrained: bool = True):
     """Nạp CLIP rồi áp trọng số nhánh văn bản đã tinh chỉnh của R2.
 
-    Đây là "hàm nạp model cho demo" bàn giao cho mảng A (HUONG_DAN_C ngày 12):
+    Hàm nạp checkpoint R2 dùng cho đánh giá và ứng dụng demo:
     checkpoint của R2 chỉ chứa nhánh văn bản + logit_scale, nhánh ảnh giữ nguyên
     trọng số gốc (LiT khóa nhánh ảnh) nên `missing_keys` toàn khóa `visual.*` là đúng.
     """

@@ -88,7 +88,7 @@ def test_evaluate_runs_for_real(tmp_path, decode):
 
 
 def test_missing_checkpoint_is_flagged(tmp_path):
-    """Không có best.pt thì vẫn chạy được (notebook mảng A) nhưng phải gắn cờ simulated."""
+    """Không có best.pt thì vẫn chạy được chế độ mô phỏng nhưng phải gắn cờ simulated."""
     run_dir, ann_dir = _build_run(tmp_path)
     (run_dir / "best.pt").unlink()
     res = evaluate(run_dir=run_dir, split=SPLIT, decode="greedy", annotations_dir=ann_dir)

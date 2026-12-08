@@ -11,7 +11,7 @@ from PIL import Image
 import gradio as gr
 
 class DemoBackend:
-    """Nạp mô hình sinh chú thích (mảng B/C) và chỉ mục tìm ảnh CLIP (mảng C).
+    """Nạp mô hình sinh chú thích ảnh và chỉ mục tìm ảnh CLIP (R1/R2).
 
     Tab sinh chú thích cần `--checkpoint`: encoder ảnh và tokenizer đọc thẳng từ
     `config` nằm trong checkpoint (G7), không phải truyền lại.
@@ -186,9 +186,9 @@ def build_demo(backend: DemoBackend) -> gr.Blocks:
         gr.Markdown(
             """
             # Hệ thống Chú thích Ảnh và Tìm kiếm Ảnh bằng Tiếng Việt
-            Khung giao diện (Scaffold) sẵn sàng tích hợp:
-            - **Mảng B**: Trọng số mô hình sinh chú thích (`--checkpoint`)
-            - **Mảng C**: Đặc trưng trích xuất CLIP hai chiều (`--features`)
+            Hỗ trợ hai tác vụ liên phương thức:
+            - **Tìm kiếm ảnh (Text-to-Image):** truy vấn câu tiếng Việt qua đặc trưng CLIP (`--features`, tùy chọn tinh chỉnh LiT `--r2-checkpoint`).
+            - **Sinh chú thích ảnh (Image Captioning):** mô tả ảnh tiếng Việt bằng mô hình đã huấn luyện (`--checkpoint`) với `greedy`, `beam3`, `beam5`.
             """
         )
 
@@ -255,7 +255,7 @@ def build_demo(backend: DemoBackend) -> gr.Blocks:
     return demo
 
 def main():
-    parser = argparse.ArgumentParser(description="Gradio Demo Scaffold")
+    parser = argparse.ArgumentParser(description="Ứng dụng demo Gradio — Chú thích ảnh và Tìm ảnh tiếng Việt")
     parser.add_argument("--checkpoint", type=str, default=None, help="Đường dẫn file trọng số mô hình sinh chú thích")
     parser.add_argument("--tokenizer", type=str, default="artifacts/tok_syllable.json", help="Đường dẫn tokenizer")
     parser.add_argument("--features", type=str, default=None,

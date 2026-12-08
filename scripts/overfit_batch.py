@@ -1,4 +1,4 @@
-"""Overfit 1 batch (cổng 1 mảng B): CE train phải xuống dưới 0,1 sau khoảng 300 bước.
+"""Overfit 1 batch (cổng kiểm tra mô hình): CE train phải xuống dưới 0,1 sau khoảng 300 bước.
 
 python scripts/overfit_batch.py --config configs/E1.yaml [--n 64 --steps 300]
 Lấy n cặp từ n ảnh khác nhau (mỗi ảnh 1 câu) để bài toán có lời giải duy nhất.

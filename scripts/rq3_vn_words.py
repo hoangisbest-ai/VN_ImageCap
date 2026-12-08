@@ -1,4 +1,4 @@
-"""RQ3: đếm từ đặc thù Việt Nam trong caption sinh ra của từng mô hình (HUONG_DAN_B ngày 13-14).
+"""RQ3: đếm từ đặc thù Việt Nam trong caption sinh ra của từng mô hình.
 
 python scripts/rq3_vn_words.py --results runs/E3_s1/results/openviic_test_beam3.json \
     runs/E6_s1/results/openviic_test_beam3.json runs/E7_s1/results/openviic_test_beam3.json \

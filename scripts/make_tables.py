@@ -4,7 +4,7 @@
 
 Chỉ đọc `<run>/results/*.json` do `src.evaluate` và `src.models.retrieval` ghi ra —
 không chạy lại model, không đọc checkpoint. Nhiều seed của cùng một thí nghiệm
-(`E1_s1`, `E1_s2`, …) được gộp thành "trung bình ± độ lệch chuẩn" theo PLAN.
+(`E1_s1`, `E1_s2`, …) được gộp thành "trung bình ± độ lệch chuẩn".
 
 File có cờ `"simulated": true` bị bỏ qua: đó là chế độ chạy thông đường ống khi
 chưa có checkpoint, điểm số không có nghĩa.
@@ -100,7 +100,7 @@ def render(table, keys, title: str, with_decode: bool) -> str:
 def ghi_chu_alpha(alphas):
     """Nêu rõ α mà bảng đang dùng, và báo động nếu các dòng không cùng một α.
 
-    PLAN quy định α được chọn một lần trên val rồi dùng chung cho mọi mô hình, nên nhiều α
+    Giao thức thực nghiệm quy định α được chọn một lần trên val rồi dùng chung cho mọi mô hình, nên nhiều α
     trong cùng một bảng nghĩa là các dòng không so sánh được với nhau. Tên file kết quả
     không chứa α (hợp đồng G8), nên nếu không in ra thì chuyện này hoàn toàn vô hình.
     """
@@ -208,7 +208,7 @@ def _select_rows(
 
 
 def build_latex_tables(table, out_dir: Path) -> list[Path]:
-    """Sinh 6 bảng LaTeX booktabs theo PLAN / HUONG_DAN_A (bỏ qua bảng chưa có số liệu)."""
+    """Sinh 6 bảng LaTeX booktabs chuẩn báo cáo (bỏ qua bảng chưa có số liệu)."""
     test_splits = ("openviic_test", "xm3600_test", "ktvic_test", "uitviic_test")
     cross_splits = ("xm3600_test", "ktvic_test", "uitviic_test")
     written: list[Path] = []

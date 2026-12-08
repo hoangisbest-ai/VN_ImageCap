@@ -1,10 +1,10 @@
 """Chuẩn bị Google Sheet gán nhãn lỗi (150 ảnh) và tổng hợp tỷ lệ 6 loại lỗi.
 
 Cách dùng:
-    # 1. Tạo mẫu CSV 150 ảnh (100 openviic_test + 50 xm3600_test), chia 50/50/50 cho A/B/C:
+    # 1. Tạo mẫu CSV 150 ảnh (100 openviic_test + 50 xm3600_test), chia đều 50/50/50 cho 3 thành viên:
     python scripts/error_analysis.py --mode prepare --out report/tables/error_sheet_150.csv
 
-    # 2. Sau khi có file *_beam3.json từ C, ghép thêm caption dự đoán (với cùng seed=42):
+    # 2. Sau khi có file *_beam3.json của E5_s1, ghép thêm caption dự đoán (với cùng seed=42):
     python scripts/error_analysis.py --mode prepare --pred-json runs/E5_s1/results/openviic_test_beam3.json runs/E5_s1/results/xm3600_test_beam3.json --out report/tables/error_sheet_150.csv --html cache/error_sheet_preview.html
 
     # 3. Sau khi nhóm gán nhãn trên Google Sheet và xuất CSV, tổng hợp tỷ lệ lỗi:
@@ -50,7 +50,7 @@ CSV_COLUMNS = (
     "ghi_chu",
 )
 
-ASSIGNEES = ("A", "B", "C")
+ASSIGNEES = ("Trương Huy Hoàng", "Dương Việt Hưng", "Dương Quang Minh")
 
 
 def load_split_records(ann_path: Path) -> List[dict]:

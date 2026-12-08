@@ -1,4 +1,4 @@
-"""LSTM + attention cộng (Show, Attend and Tell), theo HUONG_DAN_B ngày 2."""
+"""LSTM + attention cộng (Show, Attend and Tell)."""
 from typing import Dict, Tuple
 
 import torch

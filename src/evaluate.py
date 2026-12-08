@@ -118,7 +118,7 @@ def evaluate(
                 for img_id, ids in zip(batch["image_ids"], seqs):
                     preds[str(img_id)] = tokenizer.decode([int(i) for i in ids])
     else:
-        # Không có checkpoint: chỉ chạy thông đường ống (notebook của mảng A dùng).
+        # Không có checkpoint: chế độ mô phỏng kiểm tra đường ống.
         # Dự đoán chính là câu tham chiếu nên điểm sẽ gần tuyệt đối — KHÔNG phải kết quả thật.
         print(f"[!] CẢNH BÁO: không thấy {ckpt_file}. Đang chạy chế độ mô phỏng: "
               f"dự đoán được chép từ câu tham chiếu, điểm số bên dưới VÔ NGHĨA.")

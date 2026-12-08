@@ -74,7 +74,7 @@ def test_rejects_model_without_text_branch():
 
 
 def test_load_r2_rejects_wrong_checkpoint(tmp_path, monkeypatch):
-    """Hàm nạp giao cho mảng A phải từ chối checkpoint không phải của R2."""
+    """Hàm nạp R2 dùng cho đánh giá/demo phải từ chối checkpoint không phải của R2."""
     import src.models.retrieval as retrieval
 
     monkeypatch.setattr(retrieval, "load_clip", lambda device, pretrained=True: (FakeClip(), None))

@@ -1,4 +1,4 @@
-"""R3 — tìm ảnh zero-shot bằng Jina CLIP v2, mốc so sánh mạnh (HUONG_DAN_C ngày 10-11).
+"""R3 — tìm ảnh zero-shot bằng Jina CLIP v2, mốc so sánh mạnh.
 
     python scripts/retrieval_r3.py --split openviic_test \
         --data-root /kaggle/input/vicap-data --out runs/R3/results/openviic_test.json
@@ -106,7 +106,7 @@ def kiem_embedding(image_emb, text_emb, txt2img, n_images):
 
     Lần chạy thứ 10 cho R@1 = 0,03 % trên 3.600 ảnh — đúng bằng mức ngẫu nhiên (1/3600).
     Model nạp xong, không báo lỗi gì, và script vẫn ghi file kết quả; `make_tables.py` đưa
-    luôn con số đó vào bảng RQ5. Đây đúng là cái bẫy "nuốt lỗi" mà CLAUDE.md cảnh báo, chỉ
+    luôn con số đó vào bảng RQ5. Đây là dạng lỗi "nuốt lỗi" âm thầm đáng lưu ý:
     ở dạng khác: không có exception nào, chỉ có số vô nghĩa.
 
     In chẩn đoán trước, rồi mới chặn, để lần chạy sau tự nói ra nguyên nhân.
@@ -218,7 +218,7 @@ def sua_rope_khong_ben(model, cfg):
     chúng chỉ được đọc khi dropout hoạt động, mà truy xuất luôn chạy `eval()`. Tháp văn bản
     cho cos giữa các câu 0,27-0,35 (hợp lý) nên xác nhận được điều đó bằng số.
 
-    Mảng C giữ quyền sửa file này. Xem docs/rq5_tim_anh.md.
+    Xem chi tiết tại docs/rq5_tim_anh.md.
     """
     rope = getattr(getattr(model, "vision_model", None), "rope", None)
     if rope is None:
@@ -259,7 +259,7 @@ def chan_doan_nan(model, paths, device):
     sau chỉ thừa hưởng nó. Chạy lại trên CPU để biết lỗi có phụ thuộc GPU hay không.
 
     Lý do cần hàm này: ép fp32 (run v14) không sửa được NaN, nên giả thuyết bfloat16-trên-T4
-    đã bị bác bỏ và không nên đoán tiếp. Mảng C giữ quyền sửa file này.
+    đã bị bác bỏ và không nên đoán tiếp. Xem thêm docs/rq5_tim_anh.md.
     """
     def huu_han(x):
         if torch.is_tensor(x):

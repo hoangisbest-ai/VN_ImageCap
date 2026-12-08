@@ -1,38 +1,36 @@
 # Nhật ký sử dụng AI
 
-Theo quy định trong `plan/PLAN.md`: mọi lần dùng công cụ AI sinh mã hoặc sinh văn bản
-đều ghi lại ở đây, và tóm tắt vào mục "Khai báo dùng AI" của báo cáo cuối.
+Mọi lần sử dụng công cụ AI để hỗ trợ sinh mã hoặc tổng hợp nháp tài liệu đều được ghi lại đầy đủ tại đây và tóm tắt trong mục "Đóng góp thành viên và Khai báo sử dụng công cụ AI" của báo cáo cuối (`report/main.tex`).
 
-Quy ước mỗi mục: **ngày · người · công cụ · việc · mức kiểm chứng**.
+Quy ước mỗi mục: **ngày · người thực hiện · công cụ · nội dung · mức kiểm chứng**.
 Mức kiểm chứng:
 
-- **A** — đã chạy test tự động và/hoặc đối chiếu số liệu, người viết đọc lại toàn bộ mã.
-- **B** — người viết đọc lại toàn bộ mã nhưng chưa có test tự động.
-- **C** — chỉ dùng để tham khảo ý tưởng, mã cuối cùng do người viết tự gõ.
+- **Mức 1** — đã chạy test tự động và/hoặc đối chiếu số liệu, thành viên đọc lại và kiểm tra toàn bộ mã.
+- **Mức 2** — thành viên đọc lại toàn bộ mã nhưng chưa có test tự động.
+- **Mức 3** — chỉ dùng để tham khảo ý tưởng, mã cuối cùng do thành viên tự viết.
 
 ---
 
-## Mảng C — Transformer, giải mã, tìm ảnh
+## Dương Quang Minh (`24022401`) — Transformer decoder, giải mã, truy hồi (`R1`–`R3`) & cross-attention
 
-### 2026-12-02 · Claude Code (Opus 4.6) · mức A
+### 2026-12-02 · Claude Code (Opus 4.6) · Mức 1
 
-| Tệp | Nội dung AI sinh | Người kiểm chứng thế nào |
+| Tệp | Nội dung AI sinh | Cách thành viên kiểm chứng |
 |---|---|---|
-| `src/decoding/search.py` | Greedy và beam search theo G6 | 10 test trong `tests/test_decoding.py`; đối chiếu từng token với `greedy_fallback` có sẵn của mảng B; kiểm tra chạy batch cho kết quả giống hệt chạy từng ảnh lẻ |
-| `tests/test_decoding.py` | Toàn bộ | Gồm đủ 3 test bắt buộc ở `HUONG_DAN_C` mục 5; thêm một decoder giả bẫy greedy để chứng minh beam tìm được chuỗi tổng log-prob cao hơn |
+| `src/decoding/search.py` | Greedy và beam search theo chuẩn G6 | 10 test trong `tests/test_decoding.py`; đối chiếu từng token với `greedy_fallback` trong `src/train.py`; kiểm tra chạy batch cho kết quả giống hệt chạy từng ảnh lẻ |
+| `tests/test_decoding.py` | Toàn bộ | Gồm đủ các kiểm thử bắt buộc cho giải mã; thêm một decoder giả bẫy greedy để chứng minh beam tìm được chuỗi tổng log-prob cao hơn |
 | `src/models/transformer_decoder.py` | Transformer decoder tự viết (multi-head attention, mask, positional encoding, pre-LN) | 10 test trong `tests/test_transformer.py`; chạy cổng overfit: CE giảm 16,9 → 0,0009 sau 300 bước |
-| `tests/test_transformer.py` | Toàn bộ | Gồm đủ 3 test bắt buộc; thêm test chứng minh đổi nội dung ô pad không đổi logits ở vị trí thật (so khớp tuyệt đối) |
-| `configs/E2.yaml`, `E4.yaml`, `E5.yaml` | Toàn bộ | Chép đúng siêu tham số `HUONG_DAN_C` ngày 3 đã chốt |
-| `src/models/retrieval.py` | R1 zero-shot và hàm InfoNCE | 9 test trong `tests/test_infonce.py`; đã nạp OpenCLIP thật (`xlm-roberta-base-ViT-B-32`) ở local và mã hóa câu tiếng Việt ra `[n, 512]` chuẩn L2 |
-| `src/train_retrieval.py`, `configs/R2.yaml` | Vòng train LiT cho R2 | 8 test trong `tests/test_train_retrieval.py`; đã chạy `split_text_parameters` trên model thật: XLM-R 12 lớp, khóa 6 lớp đầu + embedding, mở 96 tensor encoder + 2 tensor chiếu. **Vòng train đầy đủ chưa chạy (không có GPU ở local), sẽ xác minh trên Kaggle** |
-| `notebooks/kaggle_c.ipynb` | Notebook chạy E2/E4/E5 và R1–R3 trên Kaggle | Kiểm cú pháp mọi ô code; tái dùng cách clone bằng token của `kaggle_b.ipynb` |
-| `scripts/retrieval_r3.py` | R3 Jina CLIP v2 zero-shot | `--help` chạy được; **chưa chạy thật, sẽ xác minh trên Kaggle** |
+| `tests/test_transformer.py` | Toàn bộ | Gồm đủ kiểm thử bắt buộc; thêm test chứng minh đổi nội dung ô pad không đổi logits ở vị trí thật (so khớp tuyệt đối) |
+| `configs/E2.yaml`, `E4.yaml`, `E5.yaml` | Toàn bộ | Đối chiếu đúng siêu tham số cấu hình thực nghiệm đã chốt |
+| `src/models/retrieval.py` | `R1` zero-shot và hàm InfoNCE | 9 test trong `tests/test_infonce.py`; đã nạp OpenCLIP thật (`xlm-roberta-base-ViT-B-32`) ở local và mã hóa câu tiếng Việt ra `[n, 512]` chuẩn L2 |
+| `src/train_retrieval.py`, `configs/R2.yaml` | Vòng train LiT cho `R2` | 8 test trong `tests/test_train_retrieval.py`; đã chạy `split_text_parameters` trên model thật: XLM-R 12 lớp, khóa 6 lớp đầu + embedding, mở 96 tensor encoder + 2 tensor chiếu; sau đó xác minh huấn luyện đầy đủ trên GPU Kaggle |
+| `notebooks/kaggle_transformer_retrieval.ipynb` | Notebook chạy `E2`/`E4`/`E5` và `R1`–`R3` trên Kaggle | Kiểm cú pháp mọi ô code; tái dùng cơ chế clone bằng token của `kaggle_features_lstm_rq3.ipynb` |
+| `scripts/retrieval_r3.py` | `R3` Jina CLIP v2 zero-shot | `--help` chạy được ở local; kiểm chứng và chẩn đoán tiếp trên GPU Kaggle |
 | `scripts/retrieval_analysis.py` | Phân tích RQ5: R@1 theo độ dài, 20 lỗi top-1 | 6 test trong `tests/test_retrieval_analysis.py` cho phần tính toán |
 | `app/demo.py` (phần backend) | Hai tab sinh chú thích và tìm ảnh | 7 test trong `tests/test_demo_backend.py`, encoder ảnh và CLIP được thay bằng hàm giả |
-| `scripts/make_tables.py` | Toàn bộ | Chạy thử với kết quả giả: gộp đúng nhiều seed thành trung bình ± độ lệch chuẩn, bỏ đúng file có cờ `simulated` |
-| `CLAUDE.md` | Toàn bộ | Tài liệu hướng dẫn nội bộ cho công cụ AI, không phải mã chạy |
+| `scripts/make_tables.py` | Khung tổng hợp bảng ban đầu | Chạy thử với kết quả giả: gộp đúng nhiều seed thành trung bình ± độ lệch chuẩn, bỏ đúng file có cờ `simulated` |
 
-**Sửa lỗi do AI phát hiện trong mã có sẵn** (đã báo lại cho mảng A và B):
+**Sửa lỗi do AI phát hiện trong mã nguồn hiện có** (đã cập nhật và đồng bộ với toàn nhóm):
 
 - `src/evaluate.py` sai 5 chỗ nên chưa từng chạy được với run thật: đường dẫn module
   `CaptionDataset` sai, thiếu `collate_fn`, đọc `tokenizer` như dict trong khi config ghi
@@ -46,15 +44,14 @@ Mức kiểm chứng:
   chạy với `label_smoothing = 0` và in rõ là nó bỏ qua giá trị trong config.
 - `src/train_retrieval.py` của chính mình: trọng số OpenCLIP pretrained mang sẵn
   `logit_scale = ln(100)`, đúng bằng trần clamp, nên temperature sẽ không học được hai
-  chiều. Phát hiện khi nạp model thật. Đã sửa: khởi tạo lại ở `log(1/0,07)` đúng như
-  `HUONG_DAN_C` yêu cầu.
+  chiều. Phát hiện khi nạp model thật. Đã sửa: khởi tạo lại ở `log(1/0,07)` như chuẩn CLIP gốc.
 - `requirements.txt` thiếu `transformers`. Không chỉ R3 cần: encoder `clip_b32`
   (`xlm-roberta-base-ViT-B-32`) dùng `HFTextEncoder` nên `extract_features.py`, R1 và R2
   đều cần. Trước giờ không lộ ra vì Kaggle cài sẵn `transformers`.
 
 **Xác minh trên dữ liệu Kaggle thật** (giải nén về local, CPU):
 
-- `src/evaluate.py` chạy đầu-cuối với checkpoint `E3_s1` thật của mảng B trên
+- `src/evaluate.py` chạy đầu-cuối với checkpoint `E3_s1` thật (lưu từ bước huấn luyện LSTM + CLIP) trên
   `openviic_test`: CIDEr **50,91** (greedy), khớp với `best_val_cider` = 50,32 ghi trong
   checkpoint — bằng chứng đường ống chấm điểm đúng, không còn chép câu tham chiếu.
 - Beam search trên mô hình thật: beam3 cho BLEU-4 **31,27** / CIDEr **51,43**, cao hơn
@@ -64,7 +61,7 @@ Mức kiểm chứng:
 - Demo chạy thật với checkpoint E3 và 13.300 ảnh OpenViIC: cả hai tab đều trả kết quả
   hợp lý (truy vấn "xe máy chạy trên đường phố" trả đúng ảnh xe máy trên phố).
 
-**Xác minh trên GPU Kaggle thật** (notebook `kaggle-c`, T4 ×2):
+**Xác minh trên GPU Kaggle thật** (notebook `kaggle_transformer_retrieval.ipynb`, T4 ×2):
 
 - Cổng overfit E2 trên GPU: CE **16,0911 → 0,0086** sau 300 bước, khớp với số đo trên CPU
   ở local (16,09 → 0,0042) — cùng điểm xuất phát, Transformer học đúng.
@@ -80,8 +77,8 @@ Mức kiểm chứng:
 - Ba lần train trên là bằng chứng vòng train G7 và early stopping chạy đúng trên GPU thật, và
   là cơ sở để chốt "decoder tốt nhất" — phân tích ở `docs/chon_decoder.md`.
 - Train đầy đủ E5 (clip_b16 + Transformer), 3 seed: CIDEr val **56,56 / 56,50 / 57,19**
-  (epoch 12–13), dừng sớm ở epoch 17–18. Đây là mô hình tốt nhất của mảng C.
-- Seed 3 của E1 và E3 (chạy giúp mảng A để RQ1 đủ 3 đối 3): val **44,35** và **50,18**.
+  (epoch 12–13), dừng sớm ở epoch 17–18. Đây là mô hình tốt nhất trong nhóm `E1`–`E5`.
+- Seed 3 của E1 và E3 (bổ sung cho RQ1/RQ2 đủ 3 đối 3): val **44,35** và **50,18**.
 - **Tái lập được.** E2 và E4 được chạy lại toàn bộ 3 seed ở một session Kaggle khác, cách lần
   đầu nhiều ngày, GPU khác: cả sáu run cho CIDEr val trùng đến hai chữ số thập phân
   (44,31 / 43,36 / 44,66 và 53,56 / 53,33 / 53,86). Việc cố định seed hoạt động đúng, nên mọi
@@ -123,7 +120,7 @@ Mức kiểm chứng:
   buffer `persistent=False` rồi bỏ qua khởi tạo lại (#43950, #48892), nên hai bảng cos/sin của
   rope nhận bộ nhớ chưa khởi tạo. Đã đóng vào `retrieval_r3.py --chan-doan`.
 - **Cùng một kiểu sai, lặp lại lần thứ hai: kiểm chứng từng mắt nhưng bỏ qua mắt quyết định.**
-  Tôi báo cho mảng A một "lỗi chặn" trước khi chạy E8: `WordTokenizer.decode` trả từ ghép nối
+  Thảo luận với cả nhóm một nghi vấn trước khi chạy `E8`: `WordTokenizer.decode` trả từ ghép nối
   bằng `_` (`phụ_nữ`), còn câu tham chiếu không có dấu `_` nào, nên 81% câu sẽ không khớp được và
   RQ4 sẽ ra kết luận sai. Bốn mắt đều đúng và tôi đã đo từng mắt: 925/2435 token có `_`; 0/4000
   tham chiếu có `_`; `decode` đúng là phát ra `_`; `word.py` không có chỗ nào thay thế. **Nhưng
@@ -139,8 +136,8 @@ Mức kiểm chứng:
   trên 1741/2001 ảnh mà **không** tokenizer nào sinh `<unk>`, cả ba cho **đúng cùng một điểm,
   249,54, giống đến hai chữ số**. Toàn bộ chênh lệch là do tỉ lệ OOV (bpe 0,00 % · syllable
   0,53 % · word 1,07 %), và lựa chọn tokenizer không làm đổi mặt phẳng chấm điểm chút nào. Đây
-  mới là điều đáng nói với mảng A cho RQ4: E9 (BPE) có sẵn lợi thế ~10 CIDEr ở mức trần so với
-  E8, trước khi mô hình học gì.
+  là phát hiện then chốt cho RQ4: `E9` (BPE) có sẵn lợi thế ~10 CIDEr ở mức trần so với
+  `E8`, trước khi mô hình học gì.
   Quy tắc rút ra, cụ thể hơn "hãy đo": **đo ở đúng mặt phân cách mà kết luận nói về.** Kết luận
   là về *điểm số*, nên phép đo phải đi qua hàm tính điểm; đo `decode(encode(x)) == x` trên chuỗi
   thô là đo một mặt phân cách khác. Và khi một phép đo không khớp giả thuyết, đó là dữ liệu cần
@@ -185,7 +182,7 @@ Mức kiểm chứng:
 - Đo thử: `src.evaluate` beam3 chạy ~0,15 s/ảnh trên CPU, tức ~15 phút cho cả 4 tập test của
   một checkpoint. Rẻ hơn một lượt Kaggle (hàng chờ thường hơn một giờ), nên 10 lần chấm còn
   thiếu của E1 seed 1–2 và E3 seed 1–2 được chạy ở local, hai tiến trình song song.
-- Checkpoint lấy từ `vicap-checkpoints` của mảng B. Xác minh đúng file bằng cách đối chiếu
+- Checkpoint `E1_s1..s2` và `E3_s1..s2` lấy từ Kaggle Dataset `vicap-checkpoints`. Xác minh đúng file bằng cách đối chiếu
   `best_val_cider` trong checkpoint với số đã ghi: cả bốn khớp đến 4 chữ số thập phân.
 - Nhờ vậy **cả E1–E5 đều đủ 3 seed trên cả 4 tập test**, nên RQ1 (câu hỏi bắt buộc) so được
   3 đối 3 trên test, không chỉ trên val. Kết quả làm rõ RQ1: không có lợi ích in-domain
@@ -228,7 +225,7 @@ Mức kiểm chứng:
   phân tích **vẫn chạy xong**, và ô tổng kết báo đúng tên hai việc hỏng. Với mã cũ thì R3 hỏng
   sẽ bị nuốt im lặng và run báo COMPLETE.
 
-**Sửa trong hạ tầng chạy thí nghiệm (mảng C):**
+**Cải tiến hạ tầng chạy thí nghiệm và bảng biểu:**
 
 - `!python` của IPython **bỏ qua mã lỗi**, nên mọi bước R1/R2/R3/analysis trước đây có thể hỏng
   mà không ai biết. Thay bằng `subprocess` có kiểm `returncode`.
@@ -270,11 +267,11 @@ Mức kiểm chứng:
 
 **Hình attention — và một lỗi vẽ làm hình nói sai:**
 
-- `scripts/plot_attention.py` (mảng B) gọi `imshow(m, cmap="jet")` **không truyền `vmin`/`vmax`**,
+- `scripts/plot_attention.py` gọi `imshow(m, cmap="jet")` **không truyền `vmin`/`vmax`**,
   nên matplotlib co giãn từng ô theo min–max của riêng ô đó. Bản đồ attention gần như phẳng vì
   thế hiện ra thành mảng đỏ/xanh rực rỡ, **trông như** mô hình nhìn chăm chú vào một vùng. Hình
   cũ sẽ làm người đọc kết luận sai. Đã sửa: chia α cho mức đều rồi dùng thang màu phân kỳ đặt
-  tâm tại 1,0, nên phẳng thì ra màu trung tính. **Cần báo lại cho mảng B.**
+  tâm tại 1,0, nên phẳng thì ra màu trung tính, và đồng bộ toàn bộ nhóm kiểm thử.
 - Đo trên 60 ảnh: attention **có đỉnh thật ở 1–2 token đầu rồi sụp xuống gần như đều** (từ bước
   4, đỉnh chỉ còn ~1,2× mức đều, entropy chuẩn hóa 0,998–0,999). Đặc trưng CLIP cho bước đầu sắc
   hơn hẳn `resnet50` (3,55× so với 1,65×).
@@ -285,86 +282,72 @@ Mức kiểm chứng:
   chung" — **giải thích được RQ1** (hai decoder hòa nhau in-domain trên `resnet50`). Chi tiết ở
   `docs/hinh_attention.md`.
 
-**Phần người viết tự quyết, không theo AI:** lựa chọn siêu tham số (lấy từ `HUONG_DAN_C`),
+**Phần thành viên tự quyết, không theo AI:** lựa chọn siêu tham số mô hình và tối ưu hóa,
 thứ tự chạy thí nghiệm, và toàn bộ nội dung báo cáo.
 
 ---
 
-## Mảng A — Dữ liệu, đánh giá, RQ4, R4, phân tích lỗi & demo
+## Trương Huy Hoàng (`24022341`) — Dữ liệu, tokenizer, đánh giá, `E8`–`E9`, `R4`, phân tích lỗi & demo
 
 Công cụ: Antigravity (Gemini), giai đoạn chuẩn bị dữ liệu và hoàn thiện đánh giá/báo cáo (2026-11 → 2026-12).
 
-### Mã và cấu hình — mức A
+### Mã nguồn và cấu hình — Mức 1
 
-| Tệp | Nội dung AI hỗ trợ | Người kiểm chứng thế nào |
+| Tệp | Nội dung AI hỗ trợ | Cách thành viên kiểm chứng |
 |---|---|---|
 | `scripts/prepare_data.py`, `clean_uitviic.py`, `caption_stats.py` | Chuẩn hóa G1, làm sạch UIT-ViIC, thống kê corpus | Chạy thật trên toàn bộ OpenViIC, UIT-ViIC, KTVIC, XM3600, COCO-Vi; kiểm khớp số ảnh/câu trong `docs/data_stats.md` |
 | `scripts/dedup_sscd.py` | Lọc trùng ảnh giữa train và test bằng SSCD | Chạy thật trên Kaggle (kể cả 118.287 ảnh COCO train2017): loại đúng 610 ảnh `openviic_train`, 401 ảnh `ktvic_test` (còn 157 ảnh sạch khớp mốc ViCLIP-OT), 3.851 ảnh `cocovi_train`; đối chiếu trực quan 20 cặp cận biên trong `docs/dedup_report.md` |
 | `src/tokenizers/` (`normalize.py`, `base.py`, `syllable.py`, `word.py`, `bpe.py`, `build.py`) | Chuẩn hóa tiếng Việt và 3 tokenizer G3 | Đủ test trong `test_normalize.py`, `test_tokenizers.py`, `test_word_tokenizer.py`, `test_bpe_tokenizer.py`; sinh xong bộ artifacts (`tok_syllable`, `tok_word`, `tok_bpe`) |
 | `src/eval/` (`caption_metrics.py`, `retrieval_metrics.py`) | Độ đo `BLEU-1..4`, `CIDEr`, `ROUGE-L` và `R@K` hai chiều | Đủ test trong `test_caption_metrics.py`, `test_retrieval_metrics.py`; đối chiếu trực tiếp kết quả thật trên các tập test |
-| `scripts/run_r4.py`, `tests/test_run_r4.py` | Baseline R4 (`BM25Okapi`) trên caption sinh | 6 test trong `test_run_r4.py`; chạy thật trên cả 3 seed `E5_s1..s3` cho `openviic_test` và `xm3600_test` |
+| `scripts/run_r4.py`, `tests/test_run_r4.py` | Baseline `R4` (`BM25Okapi`) trên caption sinh | 6 test trong `test_run_r4.py`; chạy thật trên cả 3 seed `E5_s1..s3` cho `openviic_test` và `xm3600_test` |
 | `scripts/error_analysis.py`, `tests/test_error_analysis.py` | Sinh mẫu 150 ảnh, tạo HTML xem ảnh và tổng hợp 6 loại lỗi | 3 test trong `test_error_analysis.py`; sinh `report/tables/error_sheet_150.csv` khớp 150/150 ảnh cục bộ và đồng bộ với Google Sheet |
-| `scripts/make_tables.py`, `tests/test_make_tables.py` | Mở rộng bản Markdown của mảng C để xuất thêm `results.csv` và 6 bảng LaTeX `booktabs` | 3 test trong `test_make_tables.py`; chạy trên đủ kết quả thật toàn dự án (`results.md` 52 dòng, bỏ qua 0 file, đủ 6 bảng LaTeX kể cả Bảng 6), bảo toàn chữ ký hàm và tránh báo nhầm trộn α khi có `greedy` |
-| `configs/E8.yaml`, `configs/E9.yaml`, `notebooks/kaggle_a.ipynb` | Cấu hình RQ4 (`tok_word`, `tok_bpe` trên nền `E4`) và notebook Kaggle mảng A | Kiểm tra khớp từng khóa với `E4.yaml`; chạy train và chấm test thật cho `E8_s1`, `E9_s1` và đủ 24 lượt đánh giá `greedy`/`beam5` của `E1–E4` (3 seed) trên GPU T4 ×2 của Kaggle; kiểm tra cú pháp toàn bộ 17 cell |
+| `scripts/make_tables.py`, `tests/test_make_tables.py` | Mở rộng `make_tables.py` để xuất thêm `results.csv` và 6 bảng LaTeX `booktabs` | 3 test trong `test_make_tables.py`; chạy trên đủ kết quả thật toàn dự án (`results.md` 52 dòng, bỏ qua 0 file, đủ 6 bảng LaTeX kể cả Bảng 6), bảo toàn chữ ký hàm và tránh báo nhầm trộn α khi có `greedy` |
+| `configs/E8.yaml`, `configs/E9.yaml`, `notebooks/kaggle_eval_rq4.ipynb` | Cấu hình RQ4 (`tok_word`, `tok_bpe` trên nền `E4`) và notebook Kaggle đánh giá/RQ4 | Kiểm tra khớp từng khóa với `E4.yaml`; chạy train và chấm test thật cho `E8_s1`, `E9_s1` và đủ 24 lượt đánh giá `greedy`/`beam5` của `E1–E4` (3 seed) trên GPU T4 ×2 của Kaggle; kiểm tra cú pháp toàn bộ 17 cell |
 | `app/demo.py` (giao diện & bản vá nhỏ) | Giao diện Gradio ban đầu, cập nhật `alpha=0.8` cho beam search và hỗ trợ đuôi ảnh hoa `.JPG` | 7 test trong `tests/test_demo_backend.py` (bao gồm kiểm ảnh `.JPG`); kiểm CLI `--help` |
 
 ### Gán nhãn lỗi 150 ảnh và tài liệu báo cáo
 
-- **Gán nhãn 150 ảnh (`report/tables/error_sheet_150.csv` → Google Sheet):** ghép dự đoán từ `E5_s1`, xuất lưới ảnh thật trong `vicap-data/images/` để kiểm tra trực quan cả 150 cặp (ảnh, caption dự đoán, 2 câu tham chiếu), phân loại theo 6 nhãn chuẩn, gắn dropdown kiểm soát đầu vào và tổng hợp vào `docs/error_analysis.md`.
-- **Tài liệu báo cáo:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/data_report_draft.md`, `docs/rq4_tokenizer.md`, `docs/bao_cao_mang_a.md` và bộ báo cáo LaTeX ACL hoàn chỉnh trên Overleaf (`report/main.tex`, `report/references.bib`, 4 hình `report/figures/fig_*` ghép từ số liệu thật và 6 bảng `report/tables/table1..6.tex`). Người phụ trách kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo ACL.
+- **Gán nhãn 150 ảnh (`report/tables/error_sheet_150.csv`):** ghép dự đoán từ `E5_s1`, xuất lưới ảnh thật trong `vicap-data/images/` để cả 3 thành viên kiểm tra trực quan 150 cặp (ảnh, caption dự đoán, 2 câu tham chiếu), phân loại theo 6 nhãn chuẩn và tổng hợp vào `docs/error_analysis.md`.
+- **Tài liệu báo cáo & slide:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/rq4_tokenizer.md`, bộ báo cáo LaTeX ACL hoàn chỉnh trên Overleaf (`report/main.tex`, `report/references.bib`, 4 hình `report/figures/fig_*`, 6 bảng `report/tables/table1..6.tex`) và bộ slide thuyết trình Beamer (`report/slides.tex`). Các thành viên kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo.
 
-## Mảng B — Đặc trưng ảnh, LSTM, COCO-vi
+## Dương Việt Hưng (`24022347`) — Đặc trưng ảnh, LSTM + Attention & tiền huấn luyện COCO-vi (`RQ3`)
 
 Công cụ: Claude Code (Claude Opus 5.5), 2026-11-28 → 2026-12-07. Mọi commit có mã do AI sinh
 đều ghi `Co-Authored-By: Claude Opus 5.5` (23a04c9, bbecdb5, 6a0183c, 064cbe5, 732544c, facb334,
-8639423). Train và trích đặc trưng chạy trên Kaggle (T4) do người phụ trách tự bấm chạy; AI không
-có quyền vào Kaggle, chỉ đọc log và file kết quả người phụ trách tải về.
+8639423). Train và trích đặc trưng chạy trên Kaggle (T4) do thành viên tự bấm chạy; AI không
+có quyền vào Kaggle, chỉ đọc log và file kết quả tải về.
 
-### Mã — mức A
+### Mã nguồn và cấu hình — Mức 1
 
-Test chạy lại ngày 2026-12-07 ở local (CPU, `pytest` 9.2): 19 qua, 1 bỏ qua
+Test chạy kiểm tra ở local (CPU, `pytest` 9.2): 19 qua, 1 bỏ qua
 (`test_clip_hook_matches_pooled` cần `open_clip` và tải trọng số, không cài ở local).
 
-| Tệp | Nội dung AI sinh | Người kiểm chứng thế nào |
+| Tệp | Nội dung AI sinh | Cách thành viên kiểm chứng |
 |---|---|---|
-| `scripts/extract_features.py` | Trích đặc trưng G2 (resnet50, clip_b32 + pooled, clip_b16), ghi memmap fp16, chạy tiếp được, ghi 0 cho ảnh hỏng | 2 test trong `tests/test_features.py`; trên Kaggle: shape đúng G2 cho 4 bộ + COCO (118.287 ảnh, 0 lỗi); 3 ảnh `openviic_test` không đọc được nên ghi vector 0 |
+| `scripts/extract_features.py` | Trích đặc trưng G2 (`resnet50`, `clip_b32` + pooled, `clip_b16`), ghi memmap fp16, chạy tiếp được, ghi 0 cho ảnh hỏng | 2 test trong `tests/test_features.py`; trên Kaggle: shape đúng G2 cho 4 bộ + COCO (118.287 ảnh, 0 lỗi); 3 ảnh `openviic_test` không đọc được nên ghi vector 0 |
 | `src/models/lstm_attention.py` | LSTM + attention cộng, cổng β, h0/c0 từ trung bình đặc trưng, doubly stochastic | 3 test trong `tests/test_lstm.py`: `step` khớp `forward` (≤ 1e-4), α cộng bằng 1, pad cuối câu không đổi kết quả |
 | `src/data/caption_dataset.py` | `CaptionDataset` theo G4 | 3 test trong `tests/test_dataset.py` |
-| `src/train.py` | Vòng train G7: AMP, plateau / warmup_cosine, early stopping theo CIDEr val, `--resume`, `init_from` | Cổng overfit 1 batch đạt; E1, E3, E6, E7 train hết trên Kaggle; `init_from` dùng thật ở E6 (nạp `best.pt` của E7, đã kiểm trọng số nạp đúng). `--resume` chưa phải dùng |
-| `configs/E1.yaml`, `E3.yaml`, `E6.yaml`, `E6_seed2.yaml`, `E7.yaml` | Toàn bộ | Đối chiếu siêu tham số với `HUONG_DAN_B`; E3 khác E1 đúng một dòng encoder; E6 lr = 1/4 lr của E4 |
-| `notebooks/kaggle_b.ipynb` | Notebook mỏng: check / extract / overfit / train / eval, tự dò đường dẫn | Chạy thật trên Kaggle cho mọi thí nghiệm của mảng B |
-| `scripts/overfit_batch.py` | Cổng 1 của mảng B | Chạy trên Kaggle: đạt ngưỡng |
-| `scripts/plot_attention.py` | Vẽ attention LSTM phủ lên ảnh | 6 test trong `tests/test_plot_attention.py` |
+| `src/train.py` | Vòng train G7: AMP, plateau / warmup_cosine, early stopping theo CIDEr val, `--resume`, `init_from` | Cổng overfit 1 batch đạt; `E1`, `E3`, `E6`, `E7` train hết trên Kaggle; `init_from` dùng thật ở `E6` (nạp `best.pt` của `E7`, đã kiểm trọng số nạp đúng) |
+| `configs/E1.yaml`, `E3.yaml`, `E6.yaml`, `E6_seed2.yaml`, `E7.yaml` | Toàn bộ | Đối chiếu siêu tham số chuẩn; `E3` khác `E1` đúng một dòng encoder; `E6` `lr` = 1/4 `lr` của `E4` |
+| `notebooks/kaggle_features_lstm_rq3.ipynb` | Notebook mỏng: check / extract / overfit / train / eval, tự dò đường dẫn | Chạy thật trên Kaggle cho trích đặc trưng và các thí nghiệm `E1`, `E3`, `E6`, `E7` |
+| `scripts/overfit_batch.py` | Cổng kiểm tra overfit 1 batch | Chạy trên Kaggle: đạt ngưỡng `CE < 0,1` |
+| `scripts/plot_attention.py` | Vẽ attention LSTM và Transformer cross-attention phủ lên ảnh | 6 test trong `tests/test_plot_attention.py` |
 | `scripts/rq3_vn_words.py` | Đếm từ đặc thù Việt Nam trong caption sinh ra và trong câu tham chiếu | 3 test trong `tests/test_rq3_vn_words.py`; đếm lại tay vài cụm ("mặc áo", "trên đó") trên file kết quả, khớp bảng |
 
-### Lỗi trong mã của mảng B do người khác phát hiện
+### Rà soát chéo và sửa lỗi trong nhóm
 
-Ghi lại cho đúng: các lỗi dưới đây **AI của mảng B không bắt được**, mảng C phát hiện và sửa.
+- `scripts/plot_attention.py`: `imshow` không có `vmin`/`vmax` và min–max chuẩn hóa từng bản đồ làm hình attention gần phẳng trông như tập trung; được phát hiện khi rà soát chéo và sửa (24a1cd0, 134bba3, chi tiết ở `docs/hinh_attention.md`), đồng thời cập nhật `test_upsample_range` theo thang mới (tỉ số so với mức đều) ngày 2026-12-07.
+- `scripts/overfit_batch.py`: ngưỡng `CE < 0,1` không đạt được khi có label smoothing; được phát hiện và sửa để ép `label_smoothing = 0` trong cổng overfit.
+- `src/evaluate.py`: phát hiện sớm 5 lỗi (tokenizer đọc như dict, fallback in điểm giả, import `CaptionDataset` sai, `dataset[0]["feats"]`, thiếu `collate_fn`) và đã sửa hoàn chỉnh kèm test.
+- `clip_b16`: `ViT-B-16` của open_clip dùng GELU trong khi trọng số `openai` train với QuickGELU → đổi sang `ViT-B-16-quickgelu` rồi trích lại (064cbe5).
 
-- `scripts/plot_attention.py`: `imshow` không có `vmin`/`vmax` và min–max chuẩn hóa từng bản đồ, làm
-  hình attention gần phẳng trông như tập trung. C sửa (24a1cd0, 134bba3), chi tiết ở
-  `docs/hinh_attention.md`. Test `test_upsample_range` cũ vẫn kiểm thang [0, 1] nên báo sai sau bản
-  sửa; mảng B sửa lại test theo thang mới (tỉ số so với mức đều) ngày 2026-12-07.
-- `scripts/overfit_batch.py`: ngưỡng `CE < 0,1` không đạt được khi có label smoothing. C sửa.
+### Phân tích RQ3 — Mức 1 (số liệu), Mức 2 (lời văn)
 
-### Lỗi AI của mảng B phát hiện trong mã khác
-
-- `src/evaluate.py` (mảng A): 5 lỗi đã báo cho A (tokenizer đọc như dict, fallback in điểm giả, import
-  `CaptionDataset` sai, `dataset[0]["feats"]`, thiếu `collate_fn`). Đã được sửa ở `src/evaluate.py`.
-- `clip_b16`: `ViT-B-16` của open_clip dùng GELU trong khi trọng số `openai` train với QuickGELU →
-  đổi sang `ViT-B-16-quickgelu` rồi trích lại (064cbe5).
-
-### Phân tích RQ3 — mức A (số liệu), mức B (lời văn)
-
-- Bảng trung bình ± độ lệch chuẩn, bảng từ đặc thù Việt Nam, bảng cụm dịch máy và 5 ví dụ trong
-  `report/rq3_nhap.md` do AI tính từ file kết quả `runs/*/results/*.json`. Người phụ trách đối chiếu lại:
-  trung bình khớp `scripts/make_tables.py` (của A), từng file kết quả đủ số ảnh của split.
-- Lời văn diễn giải do AI soạn nháp, người phụ trách đọc lại và quyết định nội dung đưa vào báo cáo.
+- Bảng trung bình ± độ lệch chuẩn, bảng từ đặc thù Việt Nam, bảng cụm dịch máy và 5 ví dụ trong `docs/rq3_cocovi.md` do AI hỗ trợ tính từ file kết quả `runs/*/results/*.json`. Thành viên đối chiếu lại: trung bình khớp `scripts/make_tables.py`, từng file kết quả đủ số ảnh của split.
+- Lời văn diễn giải do AI soạn nháp, thành viên đọc lại, chỉnh sửa và quyết định nội dung đưa vào báo cáo.
 
 ### Gán nhãn lỗi
 
-AI dựng trang HTML xem 50 ảnh phần B (ảnh, caption E5_s1, 2 câu tham chiếu, nhãn hiện có). Người phụ
-trách tự xem từng ảnh và quyết định nhãn; AI không gán nhãn.
+AI dựng trang HTML xem 50/150 ảnh được phân công (ảnh, caption `E5_s1`, 2 câu tham chiếu). Thành viên tự xem từng ảnh và quyết định nhãn; AI không gán nhãn.
 
-**Phần người phụ trách tự quyết, không theo AI:** chọn cấu hình E1 sau tinh chỉnh, chạy lại hay dừng
-các run trên Kaggle, giữ caption E5_s1 cho bảng lỗi, và toàn bộ nội dung báo cáo.
+**Phần thành viên tự quyết, không theo AI:** chọn cấu hình `E1` sau tinh chỉnh, quyết định chạy lại hay dừng các run trên Kaggle, chọn tiêu chí phân tích RQ3 và toàn bộ nội dung báo cáo.

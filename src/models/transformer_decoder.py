@@ -1,7 +1,6 @@
-"""Transformer decoder tự viết (G5, mảng C — HUONG_DAN_C ngày 1).
+"""Transformer decoder tự viết (chuẩn G5).
 
-PLAN cấm dùng `nn.TransformerDecoder`: attention, mask và positional encoding
-đều viết tay ở đây.
+Tự cài đặt attention, mask và positional encoding (không dùng `nn.TransformerDecoder`).
 
 Kiến trúc theo đặc tả:
   - bộ nhớ ảnh: LayerNorm(Linear(D, 512)) + positional embedding học được (tối đa 197 vị trí)

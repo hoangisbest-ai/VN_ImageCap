@@ -1,4 +1,4 @@
-"""Kiểm thử bắt buộc cho InfoNCE và phần toán của tìm ảnh (HUONG_DAN_C mục 5)."""
+"""Kiểm thử cho InfoNCE và phần toán của tìm ảnh bằng câu tiếng Việt."""
 import json
 import math
 import sys

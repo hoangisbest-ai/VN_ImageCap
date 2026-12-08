@@ -1,4 +1,4 @@
-"""Trích đặc trưng ảnh theo G2 (HUONG_DAN_B ngày 1).
+"""Trích đặc trưng ảnh theo chuẩn G2.
 
 python scripts/extract_features.py --encoder resnet50 --dataset ktvic --image-dir <thư mục ảnh> --out <feat_root>
 
@@ -127,7 +127,7 @@ def extract(encoder, dataset, image_dir, out, batch_size=None, num_workers=4, pr
             if failed:
                 with open(fail_file, "a", encoding="utf-8") as f:
                     f.write("\n".join(failed) + "\n")
-                print(f"[!] Ảnh không đọc được (ghi 0, báo mảng A): {failed}")
+                print(f"[!] Ảnh không đọc được (ghi vector 0): {failed}")
             i += n
             feats.flush()
             prog_file.write_text(json.dumps({"done": i}))

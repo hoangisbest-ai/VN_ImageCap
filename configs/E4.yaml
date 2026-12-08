@@ -4,10 +4,7 @@ paths:
   data_root: /kaggle/input/vicap-data
   feat_root: [/kaggle/input/vicap-features, /kaggle/input/vicap-features-coco]
   run_root: /kaggle/working/runs
-# RQ2: chép E2, chỉ đổi encoder; không tinh chỉnh lại (HUONG_DAN_C ngày 8-9).
-# Sửa E2 thì sửa lại file này cho khớp.
-# Cuối ngày 9: so CIDEr val của E3 (LSTM) với E4 (Transformer) để chốt "decoder tốt nhất"
-# cho E5, E6, E7, E8, E9 — cả mảng B và mảng A đang chờ con số này.
+# RQ2: giữ nguyên siêu tham số của E2, chỉ đổi encoder sang CLIP ViT-B/32; làm mốc cho E5–E9.
 data: {train: openviic_train, val: openviic_val, encoder: clip_b32}
 tokenizer: artifacts/tok_syllable.json
 model: {type: transformer, d_model: 512, layers: 3, heads: 8, ffn: 2048, dropout: 0.1}

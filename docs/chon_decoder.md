@@ -1,19 +1,18 @@
 # Chốt "decoder tốt nhất" (E4)
 
-Tài liệu này trả lời câu hỏi mà **E6, E7, E8, E9 đều phải biết trước khi chạy**: trong hai
-decoder, cái nào là "tốt nhất"? `plan/PLAN.md` ghi E6/E7 (mảng B) và E8/E9 (mảng A) dùng
-"decoder tốt nhất", nên con số ở đây quyết định cấu hình của cả ba mảng.
+Tài liệu này trả lời câu hỏi thiết kế mà **E6, E7, E8, E9 đều phải xác định trước khi chạy**: trong hai
+decoder, mô hình nào đạt hiệu quả tốt nhất để dùng chung cho các mở rộng về dữ liệu và tokenizer?
 
 **Kết luận: Transformer.** Đặt `model.type: transformer` với khối siêu tham số của `configs/E4.yaml`.
 
-Theo đúng tiêu chí của PLAN dòng 69 — "CIDEr val cao nhất, giải mã greedy, seed 1" — E4 đạt
+Theo đúng tiêu chí đã chốt ("CIDEr val cao nhất, giải mã greedy, seed 1") — E4 đạt
 **53,56** so với E3 **50,32**. Trung bình 3 seed cũng cho cùng kết luận, nên hai cách đọc không
 mâu thuẫn.
 
 ## Số liệu
 
 CIDEr trên `openviic_val`, giải mã greedy trong vòng train, lấy epoch tốt nhất của mỗi run.
-Chạy song song trên T4 ×2 của notebook `kaggle-c`.
+Chạy song song trên T4 ×2 của notebook Kaggle (`kaggle_transformer_retrieval.ipynb`).
 
 | Thí nghiệm | Encoder | Decoder | seed 1 | seed 2 | seed 3 | Trung bình ± đlc |
 |---|---|---|---|---|---|---|
@@ -23,7 +22,7 @@ Chạy song song trên T4 ×2 của notebook `kaggle-c`.
 | E4 | clip_b32 | Transformer | 53,56 | 53,33 | 53,86 | **53,58 ± 0,27** |
 | E5 | clip_b16 | Transformer | 56,56 | 56,50 | 57,19 | **56,75 ± 0,38** |
 
-Seed 1 và 2 của E1/E3 đọc từ `best_val_cider` trong checkpoint của mảng B
+Seed 1 và 2 của E1/E3 đọc từ `best_val_cider` trong checkpoint lưu trên Kaggle Dataset
 (`vicap-checkpoints`); các run còn lại đọc từ `log.jsonl`.
 
 **Số này tái lập được, đã kiểm hai lần.** E2 và E4 được chạy lại ở một session Kaggle khác,
@@ -115,16 +114,11 @@ trên nhiều tập*, không phải như từng phép kiểm định riêng lẻ
   Transformer khoảng 0,78 CIDEr. Hiệu ứng này **không** tổng quát sang các tập khác: trên
   `uitviic_test` thì Transformer còn bị hại nhiều hơn.
 
-## Việc của từng mảng
+## Áp dụng cho các thí nghiệm tiếp theo (E5–E9)
 
-- **Mảng C** — E5 (`clip_b16`) đã ghi sẵn `type: transformer` trong `configs/E5.yaml`, khớp kết
-  luận này, không cần sửa.
-- **Mảng B** — E6/E7 (COCO-vi) đặt decoder theo khối `model` của `configs/E4.yaml`.
-- **Mảng A** — E8/E9 (so sánh tokenizer) cũng dùng khối `model` của `configs/E4.yaml`, chỉ đổi
-  `tokenizer`. **E1–E5 đã xong hết: 3 seed mỗi thí nghiệm, kèm số test trên cả 4 tập** (xem
-  `report/tables/results.md`). Việc "chạy seed 2–3 cho E1–E4 và chạy test cuối" mà PLAN dòng 87
-  giao cho mảng A **không cần làm nữa** — đừng chạy lại, vừa tốn hàng chờ GPU vừa tạo ra số thứ
-  hai cho cùng một cấu hình.
+- **E5 (`clip_b16`):** đã cấu hình sẵn `type: transformer` trong `configs/E5.yaml`, khớp kết luận này.
+- **E6 / E7 (RQ3 — COCO-vi):** đặt khối `model` theo `configs/E4.yaml` (dùng Transformer 3 lớp, 8 đầu).
+- **E8 / E9 (RQ4 — so sánh tokenizer):** cũng dùng khối `model` của `configs/E4.yaml`, chỉ đổi `tokenizer`. Toàn bộ `E1–E5` đã hoàn tất đủ 3 seed mỗi thí nghiệm kèm đánh giá trên cả 4 tập test (`report/tables/results.md`), làm cơ sở so sánh trực tiếp cho `E6–E9`.
 
 Giữ nguyên `d_model: 512, layers: 3, heads: 8, ffn: 2048, dropout: 0.1` để E6–E9 còn so sánh
 được với E4.
