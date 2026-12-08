@@ -188,9 +188,9 @@
     \end{column}
   \end{columns}
 
-  \vspace{0.14cm}
-  \callout{\textbf{Tóm tắt phát hiện chính:} Transformer chỉ bứt phá trên CLIP do attention của LSTM sụp về đều $\cdot$ pretrain COCO-vi rồi tinh chỉnh (\texttt{E6}) đạt CIDEr cao nhất cả trong lẫn ngoài miền (62,69 / 45,35) $\cdot$ LiT chọn theo \texttt{t2i} cải thiện tìm ảnh ở cả hai miền.}
-  \vspace{0.08cm}
+  \vspace{0.10cm}
+  \callout{\textbf{Tóm tắt phát hiện chính:} Transformer chỉ bứt phá trên CLIP do attention của LSTM sụp về đều $\cdot$ pretrain COCO-vi rồi tinh chỉnh (\texttt{E6}) đạt CIDEr cao nhất trong và ngoài miền chính (62,69 / 45,35) $\cdot$ LiT theo \texttt{t2i} cải thiện cả hai miền.}
+  \vspace{0.06cm}
   \slidenote{Nguồn: OpenViIC (Bui et al., 2023), XM3600 (Thapliyal et al., 2022), KTVIC (Pham et al., 2024), UIT-ViIC (Lam et al., 2020), COCO-vi.}
 \end{frame}
 
@@ -247,10 +247,10 @@
 \secbadge{03}
 \begin{frame}[t]{Kiến trúc hệ thống và giao thức thực nghiệm}{Encoder ảnh đóng băng kết hợp các mô-đun học tự cài đặt}
   \begin{center}
-    \includegraphics[width=0.90\textwidth,height=0.41\textheight,keepaspectratio]{figures/fig_architecture.png}
+    \includegraphics[width=0.95\textwidth,height=0.42\textheight,keepaspectratio]{figures/fig_architecture.png}
   \end{center}
 
-  \vspace{0.08cm}
+  \vspace{0.04cm}
   \begin{columns}[T,totalwidth=\textwidth]
     \begin{column}{0.48\textwidth}
       \subhead{Mô-đun tự cài đặt \& chuẩn hóa}
@@ -262,8 +262,8 @@
     \begin{column}{0.48\textwidth}
       \subhead{Giao thức huấn luyện \& tái lập}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \texttt{E1}--\texttt{E5} chạy đủ \textbf{3 seed}; \texttt{E6}--\texttt{E7} 2 seed; \texttt{E8}--\texttt{E9} 1 seed (Kaggle T4 $\times 2$, AMP \texttt{fp16}).
-        \item \texttt{openviic\_val} chỉ chọn ckpt \& $\alpha$; test chạy đúng 1 lần; xác minh qua \textbf{110 unit test \texttt{pytest}}.
+        \item \texttt{E1}--\texttt{E5} chạy đủ \textbf{3 seed}; \texttt{E6}--\texttt{E7} 2 seed; \texttt{E8}--\texttt{E9} 1 seed (Kaggle T4, AMP \texttt{fp16}).
+        \item \texttt{openviic\_val} chỉ chọn ckpt \& $\alpha=0{,}8$; đánh giá cố định trên test (không tinh chỉnh trên test); xác minh \textbf{110 test}.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -338,7 +338,7 @@
     \begin{column}{0.48\textwidth}
       \subhead{Transformer (\texttt{E4}, \texttt{E5}): chọn lọc suốt câu}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Trên \texttt{clip\_b32}, \texttt{E4} giữ entropy $0{,}715$--$0{,}775$ và đỉnh TB 8 đầu $\ge \mathbf{8{,}37\times}$ ở bước $\ge 4$.
+        \item Trên \texttt{clip\_b32}, \texttt{E4} giữ entropy $0{,}705$--$0{,}792$ (0,775 từ bước $\ge 4$) và đỉnh TB 8 đầu $\ge \mathbf{8{,}37\times}$.
         \item Lên \texttt{clip\_b16} (\texttt{E5}, 197 ô), entropy giảm còn $0{,}627$--$0{,}670$ $\Rightarrow$ lời giải trực tiếp cho RQ2.
       \end{itemize}
     \end{column}
@@ -423,7 +423,7 @@
       \vspace{0.25cm}
       \begin{itemize}\setlength{\itemsep}{4pt}
         \item Chỉ học COCO-vi (\texttt{E7}) thất bại nặng trong miền (24,70), dù đạt 90,41 trên UIT-ViIC (cùng miền COCO, 0 rò rỉ).
-        \item Tinh chỉnh lr $= 1/4$ (\texttt{E6}) \textbf{cao nhất toàn dự án}, vượt cả \texttt{E5} ViT-B/16 (62,69 vs 60,49) và tăng \good{+15,49} trên XM3600.
+        \item Tinh chỉnh lr $= 1/4$ (\texttt{E6}) \textbf{cao nhất trong miền \& ngoài miền chính}, vượt cả \texttt{E5} ViT-B/16 (62,69 vs 60,49) và tăng \good{+15,49} trên XM3600.
       \end{itemize}
     \end{column}
     \begin{column}{0.44\textwidth}
@@ -431,25 +431,25 @@
       \fittable{%
         \footnotesize
         \renewcommand{\arraystretch}{1.04}
-        \begin{tabular}{lrrr}
+        \begin{tabular}{lrrrr}
           \toprule
-          Cụm từ (số ảnh xuất hiện) & \texttt{E4} & \texttt{E6} & \texttt{E7} \\
+          Cụm từ (số ảnh) & \texttt{E4} & \texttt{E6} & \texttt{E7} & Ref \\
           \midrule
-          \multicolumn{4}{l}{\emph{Từ vựng văn hóa Việt Nam}} \\
-          áo dài & 43 & \good{44} & \warn{0} \\
-          nón lá & 42 & \good{31} & \warn{0} \\
-          đền / đèn lồng & 24 / 6 & \good{32 / 3} & \warn{0 / 0} \\
+          \multicolumn{5}{l}{\emph{Từ vựng văn hóa Việt Nam}} \\
+          áo dài & 43 & \good{44} & \warn{0} & 27 \\
+          nón lá & 42 & 31 & \warn{0} & 34 \\
+          đền \emph{(quá tay)} & 24 & \warn{32} & 0 & 4 \\
           \midrule
-          \multicolumn{4}{l}{\emph{Lối dịch máy từ tiếng Anh}} \\
-          ``\ldots trên đó'' (\emph{on it}) & 0 & \good{1} & \warn{115} \\
-          ``đứng xung quanh'' & 2 & \good{8} & \warn{144} \\
-          ``đi bộ xuống một con phố'' & 0 & \good{0} & \warn{96} \\
-          ``phía trước của'' / ``của nó'' & 0 / 0 & \good{0 / 0} & \warn{67 / 55} \\
+          \multicolumn{5}{l}{\emph{Lối dịch máy từ tiếng Anh}} \\
+          ``\ldots trên đó'' (\emph{on it}) & 0 & \good{1} & \warn{115} & -- \\
+          ``đứng xung quanh'' & 2 & \good{8} & \warn{144} & -- \\
+          ``đi bộ xuống một con phố'' & 0 & \good{0} & \warn{96} & -- \\
+          ``phía trước của'' / ``của nó'' & 0 / 0 & \good{0 / 0} & \warn{67 / 55} & -- \\
           \bottomrule
         \end{tabular}
       }
       \vspace{0.18cm}
-      \slidenote{Tinh chỉnh giữ lại hiểu biết thị giác đa dạng của COCO, xóa gần sạch lối dịch máy và khôi phục từ vựng văn hóa Việt Nam.}
+      \slidenote{Tinh chỉnh xóa gần sạch lối dịch máy và khôi phục \emph{áo dài}, \emph{nón lá}; riêng \emph{đền} bị cả \texttt{E4}/\texttt{E6} dùng quá tay so với mức người viết (4 ảnh).}
     \end{column}
   \end{columns}
 \end{frame}
@@ -535,7 +535,7 @@
     \begin{column}{0.48\textwidth}
       \subhead{Hiệu quả LiT (\texttt{R2}) \& sụp đổ BM25 (\texttt{R4})}
       \begin{itemize}\setlength{\itemsep}{3.5pt}
-        \item \texttt{R2} vượt \texttt{R1} ở cả hai miền (\good{+3,51} OpenViIC, \good{+4,53} XM3600 T2I R@1) $\Rightarrow$ bảo toàn tổng quát hóa đa ngữ.
+        \item \texttt{R2} vượt \texttt{R1} chiều \texttt{t2i} ở cả hai miền (\good{+3,51} OpenViIC, \good{+4,53} XM3600 R@1); đổi lại \texttt{i2t} R@1 giảm nhẹ ($-1{,}75$ / $-2{,}14$).
         \item Chỉ tinh chỉnh nhánh chữ ($\approx$150M), \texttt{R2} bám sát mốc 865M \texttt{R3} trong miền (chênh 1,75 điểm).
         \item \texttt{R4} sụp đổ vì câu sinh ngắn ($\approx$15 âm tiết) mất chi tiết phụ và BM25 không khớp được từ đồng nghĩa.
       \end{itemize}
@@ -585,7 +585,7 @@
 \secbadge{06}
 \begin{frame}[t]{Ví dụ định tính thực tế và bẫy độ đo CIDEr}{Minh họa thiên lệch miền, lặp khuôn câu và ca \texttt{fb548bd4e87c660b} trên XM3600}
   \begin{center}
-    \includegraphics[width=0.84\textwidth,height=0.61\textheight,keepaspectratio]{figures/fig_qualitative_examples.jpg}
+    \includegraphics[width=0.92\textwidth,height=0.63\textheight,keepaspectratio]{figures/fig_qualitative_examples.jpg}
   \end{center}
 
   \vspace{0.06cm}
@@ -631,7 +631,7 @@
   \end{center}
 
   \vspace{0.18cm}
-  \callout{\textbf{Demo cục bộ (\texttt{app/demo.py} · Gradio):} 2 tab chạy trên CPU -- Tìm ảnh (\texttt{R2} + vector \texttt{pooled}) \& Sinh chú thích (\texttt{E5}, chọn \texttt{greedy}/\texttt{beam3}/\texttt{beam5}), kèm video dự phòng. \textbf{Hạn chế chung:} tập \texttt{ktvic}/\texttt{uitviic} nhỏ; backbone đóng băng yếu ở đếm/OCR; CIDEr nhạy n-gram khuôn mẫu.}
+  \callout{\textbf{Demo cục bộ (\texttt{app/demo.py} · Gradio):} 2 tab chạy trên CPU -- Tìm ảnh (\texttt{R2} + vector \texttt{pooled}) \& Sinh chú thích (\texttt{E5} -- tốt nhất nhóm 3 seed, chọn \texttt{greedy}/\texttt{beam3}/\texttt{beam5}). \textbf{Hạn chế chung:} tập \texttt{ktvic}/\texttt{uitviic} nhỏ; backbone đóng băng yếu ở đếm/OCR; CIDEr nhạy n-gram khuôn mẫu.}
 \end{frame}
 
 % ----------------------------------------------------------------------------

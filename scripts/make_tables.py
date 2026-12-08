@@ -248,27 +248,35 @@ def build_latex_tables(table, out_dir: Path) -> list[Path]:
         if p is not None:
             written.append(p)
 
-    # Bảng 1: So sánh kiến trúc E1-E4 trên openviic_test (beam3)
+    # Bảng 1: So sánh kiến trúc E1-E5 trên openviic_test (beam3)
     emit(
         "table1_rq1_architectures.tex",
-        r"So sánh các kiến trúc E1--E4 trên tập \texttt{openviic\_test} (beam search, beam=3).",
+        r"So sánh các kiến trúc E1--E5 trên tập \texttt{openviic\_test} (beam search, beam=3, $\alpha=0{,}8$).",
         "tab:rq1_architectures",
-        _select_rows(table, ("E1", "E2", "E3", "E4"), ("openviic_test",), ("beam3",), CAPTION_KEYS),
+        _select_rows(table, ("E1", "E2", "E3", "E4", "E5"), ("openviic_test",), ("beam3",), CAPTION_KEYS),
         CAPTION_KEYS,
         include_split=False,
         include_decode=False,
     )
 
-    # Bảng 2: Khả năng tổng quát hóa ngoài miền E3-E5 trên xm3600_test, ktvic_test (, uitviic_test)
-    emit(
-        "table2_cross_domain.tex",
-        r"Đánh giá ngoài miền của E3--E5 trên \texttt{xm3600\_test} và \texttt{ktvic\_test} (beam=3).",
-        "tab:rq2_cross_domain",
-        _select_rows(table, ("E3", "E4", "E5"), cross_splits, ("beam3",), CAPTION_KEYS),
-        CAPTION_KEYS,
-        include_split=True,
-        include_decode=False,
-    )
+    # Bảng 2: Tổng hợp CIDEr của E1-E5 trên cả 4 tập kiểm thử (beam3)
+    cross_exps = ("E1", "E2", "E3", "E4", "E5")
+    if _select_rows(table, cross_exps, cross_splits, ("beam3",), ("CIDEr",)):
+        t2_rows = []
+        for exp in cross_exps:
+            vals = [tex_cell(table.get((exp, sp, "beam3"), {}).get("CIDEr", [])) for sp in test_splits]
+            if any(v != "--" for v in vals):
+                t2_rows.append([tex_escape(exp)] + vals)
+        p_t2 = _write_tex_table(
+            out_dir / "table2_cross_domain.tex",
+            r"Tổng hợp CIDEr của E1--E5 trên 4 tập kiểm thử (\texttt{openviic\_test}, \texttt{xm3600\_test}, \texttt{ktvic\_test}, \texttt{uitviic\_test}; beam=3, $\alpha=0{,}8$).",
+            "tab:rq2_cross_domain",
+            ["Thí nghiệm"] + [tex_escape(sp) for sp in test_splits],
+            "lrrrr",
+            t2_rows,
+        )
+        if p_t2 is not None:
+            written.append(p_t2)
 
     # Bảng 3 (RQ3): So sánh gộp dữ liệu E4, E6, E7
     emit(

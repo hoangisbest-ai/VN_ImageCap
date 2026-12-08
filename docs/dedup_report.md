@@ -26,6 +26,7 @@
 
 ## Đối chiếu KTVIC Test (ViCLIP-OT)
 - Ban đầu: 558 | Bị loại: 401 | Còn lại: 157 (mốc tham chiếu ViCLIP-OT: ~157 ảnh sạch / 401 trùng trên 558).
+- Đối chiếu ID giữa hai tập test (`data/splits/ktvic_test.txt` ∩ `data/splits/openviic_test.txt`): còn **66** ID ảnh trùng nhau (kiểm tra mẫu xác nhận cùng ảnh gốc; cả ViCLIP-OT và quy trình SSCD chỉ lọc rò rỉ train→test, không lọc chéo hai tập test).
 
 ## 20 cặp cận biên (Cosine 0.75 - 0.85)
 

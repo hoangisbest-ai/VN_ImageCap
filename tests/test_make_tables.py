@@ -58,6 +58,7 @@ def test_make_tables_generates_markdown_csv_and_six_latex_tables(tmp_path):
             _write_caption_result(runs_root, run_name, "openviic_test", "beam5", 39.5 + delta)
 
     for exp in ("E3", "E4", "E5"):
+        _write_caption_result(runs_root, f"{exp}_s1", "openviic_test", "beam3", 45.0)
         _write_caption_result(runs_root, f"{exp}_s1", "xm3600_test", "beam3", 25.0)
         _write_caption_result(runs_root, f"{exp}_s1", "ktvic_test", "beam3", 30.0)
         _write_caption_result(runs_root, f"{exp}_s1", "uitviic_test", "beam3", 32.0)
@@ -117,6 +118,10 @@ def test_make_tables_generates_markdown_csv_and_six_latex_tables(tmp_path):
         assert r"\midrule" in content
         assert r"\bottomrule" in content
 
+    t1 = (out_dir / "table1_rq1_architectures.tex").read_text(encoding="utf-8")
+    assert "E5" in t1
+    t2 = (out_dir / "table2_cross_domain.tex").read_text(encoding="utf-8")
+    assert r"uitviic\_test" in t2 and "E1" in t2 and "E5" in t2
     t5 = (out_dir / "table5_rq5_retrieval.tex").read_text(encoding="utf-8")
     assert "R4" in t5 and "T2I R@1" in t5
     t6 = (out_dir / "table6_decoding.tex").read_text(encoding="utf-8")
