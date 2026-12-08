@@ -18,14 +18,21 @@
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
 
-\setlength{\abovecaptionskip}{4pt}
-\setlength{\belowcaptionskip}{0pt}
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}
-\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+% Cân chỉnh float cho bố cục 2 cột ACL: hạn chế trang chỉ chứa bảng và giữ hình đi sát mục bàn luận
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setcounter{dbltopnumber}{2}
 
-% Macro nhúng trực tiếp các bảng LaTeX tự sinh bởi scripts/make_tables.py
-% vào môi trường 2 cột ACL (table*) mà không cần sửa tay tệp trong tables/
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 2pt}
+
+% Macro co gọn bảng theo lề cột/trang và nhúng trực tiếp các bảng tự sinh bởi scripts/make_tables.py
 \newsavebox{\widetablebox}
 \newcommand{\fitcol}[1]{\begin{lrbox}{\widetablebox}#1\end{lrbox}\ifdim\wd\widetablebox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\widetablebox}}\else\usebox{\widetablebox}\fi}
 \newcommand{\fitpage}[1]{\begin{lrbox}{\widetablebox}#1\end{lrbox}\ifdim\wd\widetablebox>\textwidth\resizebox{\textwidth}{!}{\usebox{\widetablebox}}\else\usebox{\widetablebox}\fi}
@@ -33,13 +40,13 @@
   \begingroup
   \let\origtabular\tabular
   \let\endorigtabular\endtabular
-  \renewenvironment{table}[1][tbp]{\begin{table*}[tbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}}{\end{table*}}%
+  \renewenvironment{table}[1][tbp]{\begin{table*}[tbp]\centering\footnotesize\renewcommand{\arraystretch}{0.90}\setlength{\tabcolsep}{4pt}}{\end{table*}}%
   \renewenvironment{tabular}[1]{\begin{lrbox}{\widetablebox}\origtabular{##1}}{\endorigtabular\end{lrbox}\ifdim\wd\widetablebox>\textwidth\resizebox{\textwidth}{!}{\usebox{\widetablebox}}\else\usebox{\widetablebox}\fi}%
   \input{#1}%
   \endgroup
 }
 
-\setlength\titlebox{6.6cm}
+\setlength\titlebox{6.5cm}
 
 \title{%
   \vspace{-0.8em}
@@ -62,7 +69,7 @@
 \maketitle
 
 \begin{abstract}
-Chúng tôi thực hiện nghiên cứu thực nghiệm có điều khiển cho hai bài toán liên phương thức tiếng Việt: \textbf{sinh chú thích ảnh} và \textbf{tìm ảnh bằng câu tiếng Việt}. Toàn bộ dữ liệu (UIT-OpenViIC, Crossmodal-3600, KTVIC, UIT-ViIC và COCO-2017-vi) được khử trùng lặp chéo bằng SSCD để loại rò rỉ giữa tập huấn luyện và kiểm thử. Trên các đặc trưng ảnh đóng băng (ResNet-50, CLIP ViT-B/32 và ViT-B/16), chúng tôi tự cài đặt và đối sánh bộ giải mã LSTM + Attention với Transformer, khảo sát tách từ tiếng Việt, chiến lược giải mã và huấn luyện trước trên COCO dịch máy. Kết quả cho thấy: (1) hai bộ giải mã hòa nhau trong miền trên ResNet-50, nhưng Transformer vượt trội trên CLIP nhờ cross-attention giữ độ tập trung ổn định suốt câu trong khi attention của LSTM sụp về phân bố đều sau vài từ đầu; (2) huấn luyện trước trên COCO dịch máy rồi tinh chỉnh trên OpenViIC đạt hiệu năng cao nhất cả trong lẫn ngoài miền (CIDEr 62,69 trên OpenViIC; 45,35 trên XM3600), xóa gần hết lối dịch máy và khôi phục từ vựng văn hóa Việt Nam; (3) tinh chỉnh nhánh văn bản kiểu LiT với tiêu chí chọn checkpoint theo chiều câu$\to$ảnh cải thiện truy hồi trên cả hai miền và vượt xa đối chứng sinh chú thích kết hợp BM25.
+Chúng tôi thực hiện nghiên cứu thực nghiệm có điều khiển cho hai bài toán liên phương thức tiếng Việt: \textbf{sinh chú thích ảnh} và \textbf{tìm ảnh bằng câu tiếng Việt}. Toàn bộ các bộ dữ liệu (UIT-OpenViIC, Crossmodal-3600, KTVIC, UIT-ViIC và COCO-vi) được khử trùng lặp chéo bằng SSCD nhằm loại rò rỉ giữa huấn luyện và kiểm thử. Trên đặc trưng ảnh đóng băng (ResNet và CLIP ViT), chúng tôi tự cài đặt và đối sánh bộ giải mã LSTM + Attention với Transformer, khảo sát đơn vị tách từ tiếng Việt, chiến lược giải mã và huấn luyện trước trên dữ liệu dịch máy. Kết quả cho thấy: hai bộ giải mã hòa nhau trong miền trên ResNet, nhưng Transformer vượt trội trên CLIP nhờ cross-attention duy trì tính chọn lọc suốt câu trong khi attention của LSTM sụp về phân bố đều sau vài từ đầu; huấn luyện trước trên COCO dịch máy rồi tinh chỉnh trên OpenViIC đạt chất lượng cao nhất ở cả trong lẫn ngoài miền, xóa gần hết lối dịch máy và khôi phục từ vựng văn hóa Việt Nam; với tìm ảnh, tinh chỉnh nhánh văn bản kiểu LiT theo tiêu chí chọn checkpoint đúng chiều câu$\to$ảnh cải thiện truy hồi trên cả hai miền và vượt xa đối chứng sinh chú thích kết hợp BM25.
 \end{abstract}
 
 % ============================================================================
@@ -77,10 +84,17 @@ Trong khuôn khổ đề tài, chúng tôi xây dựng một đường ống th�
   \item \textbf{RQ2:} Khi chuyển sang đặc trưng CLIP ViT (ViT-B/32 và ViT-B/16), bộ giải mã nào hưởng lợi nhiều hơn và cơ chế attention bên trong giải thích chênh lệch đó như thế nào?
   \item \textbf{RQ3:} Huấn luyện trước trên bộ COCO-2017 dịch máy (COCO-vi) rồi tinh chỉnh trên dữ liệu người viết có vượt trội so với chỉ học từ OpenViIC, và tác động ra sao tới lối dịch máy cũng như từ vựng đặc thù Việt Nam?
   \item \textbf{RQ4:} Đơn vị tách từ tiếng Việt (âm tiết, từ ghép \texttt{pyvi}, BPE) ảnh hưởng thế nào khi chấm công bằng trên cùng thang âm tiết?
-  \item \textbf{RQ5:} Với bài toán tìm ảnh bằng câu tiếng Việt, tinh chỉnh nhánh văn bản kiểu LiT (\texttt{R2}) cải thiện bao nhiêu so với CLIP đa ngữ zero-shot (\texttt{R1}), so với mốc mạnh Jina CLIP v2 (\texttt{R3}), và so với hướng sinh chú thích rồi khớp từ khóa BM25 (\texttt{R4})?
+  \item \textbf{RQ5:} Với bài toán tìm ảnh bằng câu tiếng Việt, tinh chỉnh nhánh văn bản kiểu LiT (\texttt{R2}) cải thiện bao nhiêu so với CLIP đa ngữ zero-shot (\texttt{R1}), mốc mạnh Jina CLIP v2 (\texttt{R3}) và hướng sinh chú thích rồi khớp từ khóa BM25 (\texttt{R4})?
 \end{itemize}
 
 Các đóng góp chính của bài báo gồm: (1) quy trình lọc trùng chéo SSCD chặt chẽ cho 5 tập dữ liệu tiếng Việt, khớp mốc kiểm chứng KTVIC của \citet{tran2026viclipot}; (2) giải thích cơ chế bằng số liệu đo trực tiếp cho tương tác dương giữa đặc trưng CLIP và cross-attention của Transformer; (3) phân tích định lượng hiện tượng lối dịch máy, thiên lệch văn hóa, bẫy chọn checkpoint trong LiT và bẫy độ đo CIDEr; và (4) mã nguồn mở kèm ứng dụng demo Gradio cục bộ tích hợp cả hai tác vụ.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{figures/fig_architecture.png}
+  \caption{Tổng quan kiến trúc hệ thống cho hai bài toán: (A) Sinh chú thích ảnh tiếng Việt với encoder đóng băng và decoder tự viết (\texttt{E1}--\texttt{E9}); (B) Tìm ảnh bằng câu tiếng Việt theo hướng không gian nhúng chung LiT (\texttt{R1}--\texttt{R3}) và đối chứng khớp từ khóa trên caption sinh (\texttt{R4}). Cả hai nhánh dùng chung đặc trưng CLIP ViT-B/32.}
+  \label{fig:architecture}
+\end{figure*}
 
 % ============================================================================
 \section{Công trình liên quan}
@@ -95,22 +109,10 @@ Các tập dữ liệu tiếng Việt tiêu biểu gồm UIT-ViIC \cite{lam2020u
 \paragraph{Truy hồi ảnh--văn bản đa ngữ.}
 Mô hình hai tháp đối chiếu như OpenCLIP \cite{cherti2023openclip} và Jina CLIP v2 \cite{koukounas2024jinaclipv2} hỗ trợ truy hồi đa ngữ trực tiếp trong không gian nhúng chung. \citet{zhai2022lit} đề xuất chiến lược LiT (\emph{Locked-image text Tuning}): khóa hoàn toàn tháp ảnh đã huấn luyện trước và chỉ tinh chỉnh tháp văn bản bằng mất mát đối chiếu. Chúng tôi áp dụng LiT cho tiếng Việt trên OpenViIC và đối chứng trực tiếp với hướng giải mã trung gian kết hợp BM25 \cite{robertson2009bm25}.
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/fig_architecture.png}
-  \caption{Tổng quan kiến trúc hệ thống cho hai bài toán: (A) Sinh chú thích ảnh tiếng Việt với encoder đóng băng và decoder tự viết (\texttt{E1--E9}); (B) Tìm ảnh bằng câu tiếng Việt theo hướng không gian nhúng chung LiT (\texttt{R1--R3}) và đối chứng khớp từ khóa trên caption sinh (\texttt{R4}). Cả hai nhánh dùng chung đặc trưng CLIP ViT-B/32.}
-  \label{fig:architecture}
-\end{figure*}
-
-% ============================================================================
-\section{Dữ liệu và Quy trình Lọc trùng}
-% ============================================================================
-
-Chúng tôi chuẩn hóa 5 nguồn dữ liệu (gồm bản dịch tiếng Việt của MS-COCO 2017 \cite{lin2014coco}) về cùng định dạng JSON thống nhất, làm sạch tập UIT-ViIC (loại câu dưới 3 âm tiết và câu trùng nguyên văn trong cùng một ảnh), rồi chạy lọc trùng ảnh bằng bộ mô tả tự giám sát SSCD \cite{pizzi2022sscd} (mô hình \texttt{sscd\_disc\_mixup}, resize cạnh ngắn 288, chuẩn hóa L2, ngưỡng cosine $\ge 0{,}80$). Quy tắc lọc bảo toàn nguyên vẹn \texttt{openviic\_val}, \texttt{openviic\_test} và \texttt{xm3600\_test}, loại ảnh trùng khỏi tập huấn luyện; riêng \texttt{ktvic\_test} loại ảnh trùng ngay trong tập test và \texttt{cocovi\_train} loại thêm toàn bộ ảnh thuộc UIT-ViIC theo ID.
-
 \begin{table*}[t]
   \centering
   \footnotesize
+  \renewcommand{\arraystretch}{0.92}
   \setlength{\tabcolsep}{4.5pt}
   \fitpage{%
   \begin{tabular}{llrrrrrr}
@@ -131,6 +133,12 @@ Chúng tôi chuẩn hóa 5 nguồn dữ liệu (gồm bản dịch tiếng Việ
   \label{tab:data_stats}
 \end{table*}
 
+% ============================================================================
+\section{Dữ liệu và Quy trình Lọc trùng}
+% ============================================================================
+
+Chúng tôi chuẩn hóa 5 nguồn dữ liệu (gồm bản dịch tiếng Việt của MS-COCO 2017 \cite{lin2014coco}) về cùng định dạng JSON thống nhất, làm sạch tập UIT-ViIC (loại câu dưới 3 âm tiết và câu trùng nguyên văn trong cùng một ảnh), rồi chạy lọc trùng ảnh bằng bộ mô tả tự giám sát SSCD \cite{pizzi2022sscd} (mô hình \texttt{sscd\_disc\_mixup}, resize cạnh ngắn 288, chuẩn hóa L2, ngưỡng cosine $\ge 0{,}80$). Quy tắc lọc bảo toàn nguyên vẹn \texttt{openviic\_val}, \texttt{openviic\_test} và \texttt{xm3600\_test}, loại ảnh trùng khỏi tập huấn luyện; riêng \texttt{ktvic\_test} loại ảnh trùng ngay trong tập test và \texttt{cocovi\_train} loại thêm toàn bộ ảnh thuộc UIT-ViIC theo ID.
+
 Bảng~\ref{tab:data_stats} tổng hợp kết quả lọc trùng và thống kê corpus:
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
   \item Loại \textbf{610} ảnh khỏi \texttt{openviic\_train} (gồm 102 trùng val, 107 trùng test, 423 trùng KTVIC) và \textbf{401/558} ảnh khỏi \texttt{ktvic\_test}, còn đúng \textbf{157} ảnh sạch --- khớp sát mốc tham chiếu của \citet{tran2026viclipot}.
@@ -148,21 +156,24 @@ Tổng quan kiến trúc hai tác vụ được minh họa ở Hình~\ref{fig:ar
 \subsection{Đặc trưng ảnh đóng băng}
 Đặc trưng ảnh được trích xuất một lần và lưu ở định dạng \texttt{fp16}: (1) \textbf{ResNet-50} (\texttt{IMAGENET1K\_V2}, tầng \texttt{layer4}): $49 \times 2048$; (2) \textbf{CLIP ViT-B/32} đa ngữ (OpenCLIP \texttt{xlm-roberta-base-ViT-B-32} / \texttt{laion5b\_s13b\_b90k}, sau \texttt{ln\_post}): $50 \times 768$ (1 token CLS + 49 ô ảnh) kèm vector gộp chuẩn L2 $512$-chiều dùng chung cho truy hồi; (3) \textbf{CLIP ViT-B/16} (OpenAI \texttt{ViT-B-16-quickgelu}): $197 \times 768$. Cả hai bộ giải mã đều chiếu đặc trưng ảnh qua lớp \texttt{Linear}$(D \to 512)$ nối tiếp \texttt{LayerNorm}. Có 3 ảnh lỗi không đọc được trong \texttt{openviic\_test} được gán vector 0 và loại khỏi phân tích hình attention.
 
+\inputwidetable{tables/table1_rq1_architectures.tex}
+\inputwidetable{tables/table2_cross_domain.tex}
+
 \subsection{Hai bộ giải mã tự viết và chiến lược giải mã}
 \paragraph{LSTM + Attention (\texttt{E1}, \texttt{E3}).}
 Cài đặt theo \citet{xu2015show} với kích thước nhúng, trạng thái ẩn và attention đều bằng 512; khởi tạo $(h_0, c_0)$ từ trung bình đặc trưng ảnh; cơ chế attention cộng kết hợp cổng $\beta$; dropout 0,5 và ràng buộc \emph{doubly stochastic} $\lambda_{\text{attn}} \sum_i (1 - \sum_t \alpha_{t,i})^2$ với $\lambda_{\text{attn}} = 1{,}0$.
 
-\paragraph{Transformer Decoder (\texttt{E2}, \texttt{E4--E9}).}
+\paragraph{Transformer Decoder (\texttt{E2}, \texttt{E4}--\texttt{E9}).}
 Tự cài đặt đầy đủ multi-head self-attention có mặt nạ nhân quả, cross-attention lên chuỗi đặc trưng ảnh, mã hóa vị trí sin--cos và chuẩn hóa Pre-LN (không dùng \texttt{nn.TransformerDecoder}): 3 lớp, $d_{\text{model}} = 512$, 8 đầu, FFN 2048, dropout 0,1, label smoothing 0,1.
 
 \paragraph{Tách từ tiếng Việt và Giải mã.}
 Chúng tôi xây dựng ba tokenizer chuẩn hóa đầu vào theo Unicode NFC, viết thường, đổi \texttt{\_} thành khoảng trắng, bỏ dấu câu và chuẩn hóa vị trí dấu thanh: (1) \textbf{âm tiết} (\texttt{tok\_syllable}, $\text{min\_freq}=5$, từ vựng 1.918; riêng RQ3 dùng \texttt{tok\_syllable\_rq3} dựng trên gộp COCO-vi và OpenViIC); (2) \textbf{từ ghép} \texttt{pyvi} (\texttt{tok\_word}, từ vựng 2.435); (3) \textbf{BPE} SentencePiece \cite{kudo2018sentencepiece} (\texttt{tok\_bpe}, từ vựng 3.000). Khi suy luận, ngoài \texttt{greedy}, chúng tôi cài đặt \texttt{beam\_search} với chuẩn hóa phạt độ dài $S(y) = \frac{1}{|y|^{\alpha}} \sum_{t=1}^{|y|} \log p(y_t \mid y_{<t}, I)$.
 
-\subsection{Truy hồi ảnh bằng câu tiếng Việt (\texttt{R1--R4})}
+\subsection{Truy hồi ảnh bằng câu tiếng Việt (\texttt{R1}--\texttt{R4})}
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
   \item \textbf{R1 (Zero-shot):} Dùng trực tiếp nhánh văn bản XLM-R và kho vector ảnh gộp $512$-chiều của OpenCLIP \texttt{xlm-roberta-base-ViT-B-32}.
   \item \textbf{R2 (Tinh chỉnh LiT):} Khóa hoàn toàn nhánh ảnh, tầng nhúng và 6 lớp đầu của XLM-R (12 lớp); chỉ tinh chỉnh 6 lớp cuối (lr $2\times 10^{-5}$) cùng lớp chiếu (lr $10^{-4}$) và nhiệt độ học được $\tau$ (khởi tạo $\ln(1/0{,}07)$, chặn trên $\ln 100$) bằng mất mát InfoNCE đối xứng hai chiều trên \texttt{openviic\_train} (batch 256, 5 epoch). Do nhiệm vụ đề tài là truy vấn \textbf{câu $\to$ ảnh}, checkpoint tốt nhất được chọn theo trung bình R@K chiều \texttt{t2i} trên \texttt{openviic\_val}.
-  \item \textbf{R3 (Mốc mạnh tham chiếu):} Đánh giá zero-shot Jina CLIP v2 \cite{koukounas2024jinaclipv2} (~865M tham số, ảnh 512px) nhằm định vị khoảng cách còn lại tới mô hình đa ngữ quy mô lớn.
+  \item \textbf{R3 (Mốc mạnh tham chiếu):} Đánh giá zero-shot Jina CLIP v2 \cite{koukounas2024jinaclipv2} ($\approx$865M tham số, ảnh 512px) nhằm định vị khoảng cách còn lại tới mô hình đa ngữ quy mô lớn.
   \item \textbf{R4 (Đối chứng BM25):} Sinh chú thích \texttt{beam3} từ mô hình tốt nhất \texttt{E5} cho mọi ảnh trong kho, chuẩn hóa theo âm tiết và xếp hạng truy vấn bằng \texttt{BM25Okapi} \cite{robertson2009bm25} (chạy trên cả 3 hạt giống \texttt{E5\_s1..s3}).
 \end{itemize}
 
@@ -171,7 +182,16 @@ Chúng tôi xây dựng ba tokenizer chuẩn hóa đầu vào theo Unicode NFC, 
 % ============================================================================
 
 \paragraph{Huấn luyện.}
-Mọi thí nghiệm chạy với AMP \texttt{fp16} trên GPU T4 $\times 2$ (Kaggle), batch size 128, dừng sớm theo CIDEr validation (giải mã greedy). LSTM dùng Adam (lr $4\times 10^{-4}$, lịch giảm \emph{plateau}, cắt gradient 5,0, tối đa 30 epoch, patience 5). Transformer dùng AdamW (lr $3\times 10^{-4}$, \emph{weight decay} 0,01, \emph{warmup cosine} 1.500 bước, cắt gradient 1,0, tối đa 30 epoch, patience 5). Với RQ3, \texttt{E7} huấn luyện trên \texttt{cocovi\_train} tối đa 8 epoch (patience 2); \texttt{E6} khởi tạo từ \texttt{best.pt} của \texttt{E7} và tinh chỉnh trên \texttt{openviic\_train} với lr giảm còn $1/4$ ($7{,}5\times 10^{-5}$, tối đa 15 epoch, patience 4). Các thí nghiệm chính \texttt{E1--E5} chạy đủ 3 hạt giống (báo cáo trung bình $\pm$ độ lệch chuẩn); \texttt{E6, E7} chạy 2 hạt giống; \texttt{E8, E9} chạy 1 hạt giống.
+Mọi thí nghiệm chạy với AMP \texttt{fp16} trên GPU T4 $\times 2$ (Kaggle), batch size 128, dừng sớm theo CIDEr validation (giải mã greedy). LSTM dùng Adam (lr $4\times 10^{-4}$, lịch giảm \emph{plateau}, cắt gradient 5,0, tối đa 30 epoch, patience 5). Transformer dùng AdamW (lr $3\times 10^{-4}$, \emph{weight decay} 0,01, \emph{warmup cosine} 1.500 bước, cắt gradient 1,0, tối đa 30 epoch, patience 5). Với RQ3, \texttt{E7} huấn luyện trên \texttt{cocovi\_train} tối đa 8 epoch (patience 2); \texttt{E6} khởi tạo từ \texttt{best.pt} của \texttt{E7} và tinh chỉnh trên \texttt{openviic\_train} với lr giảm còn $1/4$ ($7{,}5\times 10^{-5}$, tối đa 15 epoch, patience 4). Các thí nghiệm chính \texttt{E1}--\texttt{E5} chạy đủ 3 hạt giống (báo cáo trung bình $\pm$ độ lệch chuẩn); \texttt{E6, E7} chạy 2 hạt giống; \texttt{E8, E9} chạy 1 hạt giống.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/fig_attention_mechanism.png}
+  \caption{Đo trực tiếp phân bố attention thô trên 60 ảnh đầu của \texttt{openviic\_test} (giải mã greedy, không chuẩn hóa min--max): (a) entropy chuẩn hóa (1,00 = phẳng tuyệt đối) và (b) tỉ số đỉnh trên mức đều. Attention của LSTM (\texttt{E1}, \texttt{E3}) sụp về gần phẳng từ bước thứ 2--3, trong khi cross-attention của Transformer (\texttt{E4}, \texttt{E5}) duy trì tính chọn lọc suốt câu.}
+  \label{fig:attention}
+\end{figure*}
+
+\inputwidetable{tables/table6_decoding.tex}
 
 \paragraph{Độ đo và lưu ý đọc số giữa các tập test.}
 Chú thích được chấm bằng \texttt{pycocoevalcap} trên thang 0--100 cho BLEU-1..4 \cite{papineni2002bleu}, CIDEr \cite{vedantam2015cider} và ROUGE-L \cite{lin2004rouge} theo đơn vị âm tiết đã chuẩn hóa, \textbf{không} qua \texttt{PTBTokenizer} và \textbf{không} dùng METEOR (thiếu kho đồng nghĩa tiếng Việt chuẩn). Với truy hồi, chúng tôi đo R@1, R@5, R@10 cho cả hai chiều \texttt{t2i} (chính) và \texttt{i2t} (đúng nếu bất kỳ câu tham chiếu nào của ảnh lọt top-$K$), cùng trung bình 6 chỉ số.
@@ -185,24 +205,17 @@ Quét $\alpha \in \{0{,}0; 0{,}2; 0{,}4; 0{,}6; 0{,}8; 1{,}0\}$ trên \texttt{op
 \section{Kết quả và Phân tích}
 % ============================================================================
 
-\inputwidetable{tables/table1_rq1_architectures.tex}
-\inputwidetable{tables/table2_cross_domain.tex}
-
 \subsection{RQ1 \& RQ2: Tương tác Encoder--Decoder và Cơ chế Sụp đổ Attention}
 
-Bảng~\ref{tab:rq1_architectures} và Bảng~\ref{tab:rq2_cross_domain} trình bày kết quả của \texttt{E1--E5} (3 hạt giống, \texttt{beam3}, $\alpha=0{,}8$). Thay vì kết luận đơn giản ``Transformer thắng'', số liệu cho thấy một \textbf{tương tác dương rõ rệt} giữa bộ mã hóa ảnh và bộ giải mã:
+Bảng~\ref{tab:rq1_architectures} và Bảng~\ref{tab:rq2_cross_domain} trình bày kết quả của \texttt{E1}--\texttt{E5} (3 hạt giống, \texttt{beam3}, $\alpha=0{,}8$). Thay vì kết luận đơn giản ``Transformer thắng'', số liệu cho thấy một \textbf{tương tác dương rõ rệt} giữa bộ mã hóa ảnh và bộ giải mã:
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
   \item \textbf{Trên ResNet-50 (RQ1: \texttt{E1} vs \texttt{E2}):} Hai bộ giải mã hòa nhau trong miền (CIDEr val đều 44,11; \texttt{openviic\_test}: 48,02 so với 46,99, chênh $-1{,}03 \approx -1{,}1\sigma$ nằm trong nhiễu hạt giống). Tuy nhiên khi ra ngoài miền, Transformer vượt LSTM nhất quán trên cả \texttt{xm3600\_test} (21,94 so với 20,31; $+1{,}63$) lẫn \texttt{uitviic\_test} (11,90 so với 7,87; $+4{,}03$).
   \item \textbf{Chuyển sang CLIP ViT-B/32 (RQ2a: \texttt{E3} vs \texttt{E4}):} Nâng cấp từ ResNet-50 lên CLIP ViT-B/32 giúp LSTM tăng $+4{,}83$ CIDEr trên \texttt{openviic\_test}, nhưng giúp Transformer tăng tới $+8{,}88$ CIDEr. Nhờ vậy \texttt{E4} vượt \texttt{E3} trên mọi tập kiểm thử: $+3{,}03$ CIDEr ($+5{,}9\sigma$) trên \texttt{openviic\_test}, $+3{,}24$ trên \texttt{xm3600\_test} và $+6{,}62$ trên \texttt{uitviic\_test}.
   \item \textbf{Tăng độ phân giải lên CLIP ViT-B/16 (RQ2b: \texttt{E5}):} Tăng số ô ảnh từ 50 lên 197 tiếp tục nâng mạnh hiệu năng trên mọi tập: \texttt{openviic\_test} đạt \textbf{60,49 $\pm$ 0,70} ($+4{,}62$ so với \texttt{E4}), \texttt{xm3600\_test} đạt \textbf{31,87 $\pm$ 0,81} ($+2{,}01$), và \texttt{uitviic\_test} tăng gấp đôi so với \texttt{E3} ($8{,}08 \to 16{,}28$).
 \end{itemize}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.94\textwidth]{figures/fig_attention_mechanism.png}
-  \caption{Đo trực tiếp phân bố attention thô trên 60 ảnh đầu của \texttt{openviic\_test} (giải mã greedy, không chuẩn hóa min--max): (a) entropy chuẩn hóa (1,00 = phẳng tuyệt đối) và (b) tỉ số đỉnh trên mức đều. Attention của LSTM (\texttt{E1}, \texttt{E3}) sụp về gần phẳng từ bước thứ 2--3, trong khi cross-attention của Transformer (\texttt{E4}, \texttt{E5}) duy trì tính chọn lọc suốt câu.}
-  \label{fig:attention}
-\end{figure*}
+\inputwidetable{tables/table3_rq3_multidata.tex}
+\inputwidetable{tables/table4_rq4_tokenizer.tex}
 
 \paragraph{Lời giải cơ chế qua đo attention thô.}
 Để giải thích vì sao Transformer chỉ bứt phá mạnh khi đi cùng đặc trưng giàu thông tin như CLIP, chúng tôi đo entropy chuẩn hóa ($\in [0, 1]$, với $1{,}00$ là phân bố đều) và tỉ số đỉnh trên mức đều trực tiếp trên trọng số $\alpha$ thô của 60 ảnh \texttt{openviic\_test} (Hình~\ref{fig:attention}). Chúng tôi phát hiện hai điểm cốt lõi:
@@ -211,9 +224,7 @@ Bảng~\ref{tab:rq1_architectures} và Bảng~\ref{tab:rq2_cross_domain} trình 
 
 \subsection{Chiến lược giải mã và tác động của $\alpha$}
 
-\inputwidetable{tables/table6_decoding.tex}
-
-Bảng~\ref{tab:decoding} đối chiếu \texttt{greedy}, \texttt{beam3} và \texttt{beam5} trên cả 4 kiến trúc \texttt{E1--E4} (3 hạt giống mỗi mô hình, \texttt{openviic\_test}). Kết quả nhất quán tuyệt đối trên toàn bộ 4 mô hình:
+Bảng~\ref{tab:decoding} đối chiếu \texttt{greedy}, \texttt{beam3} và \texttt{beam5} trên cả 4 kiến trúc \texttt{E1}--\texttt{E4} (3 hạt giống mỗi mô hình, \texttt{openviic\_test}). Kết quả nhất quán tuyệt đối trên toàn bộ 4 mô hình:
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
   \item \texttt{beam3} ($\alpha = 0{,}8$) vượt \texttt{greedy} trên toàn bộ độ đo chính: tăng $+1{,}33$ đến $+2{,}20$ CIDEr, $+0{,}93$ đến $+1{,}59$ BLEU-4 và $+0{,}61$ đến $+0{,}89$ ROUGE-L.
   \item Mở rộng lên \texttt{beam5} làm giảm đều mọi chỉ số so với \texttt{beam3} trên cả 4 kiến trúc ($-0{,}24$ đến $-0{,}95$ CIDEr, giảm mạnh nhất $-0{,}95$ ở \texttt{E4}), do không gian tìm kiếm rộng hơn dễ ưu tiên các khuôn câu chung chung an toàn.
@@ -221,9 +232,16 @@ Bảng~\ref{tab:decoding} đối chiếu \texttt{greedy}, \texttt{beam3} và \te
 
 Ngoài ra, phép đo kiểm chứng khi đổi $\alpha$ từ $0{,}0$ sang $0{,}8$ cho thấy dấu của $\Delta\text{CIDEr}$ khớp đúng 4/4 tập theo độ dài câu tham chiếu: kéo độ dài sinh ra trung bình từ 13,80 lên 15,01 âm tiết giúp tiến gần câu tham chiếu dài của \texttt{openviic\_test} (17,86; $+1{,}84$ CIDEr) và \texttt{xm3600\_test} (18,01; $+0{,}99$), nhưng làm lệch thêm so với hai tập câu ngắn là \texttt{ktvic\_test} (12,15; $-4{,}23$) và \texttt{uitviic\_test} ($-1{,}68$). Quan sát này củng cố nguyên tắc không điều chỉnh $\alpha$ theo từng tập test và không so ngang CIDEr giữa các tập có phân bố độ dài khác biệt.
 
-\subsection{RQ3: Huấn luyện trước trên COCO Dịch máy}
+\inputwidetable{tables/table5_rq5_retrieval.tex}
 
-\inputwidetable{tables/table3_rq3_multidata.tex}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/fig_error_and_lit.png}
+  \caption{(a) Phân bố 6 nhãn lỗi của \texttt{E5\_s1} trên 150 ảnh kiểm tra trực quan (100 OpenViIC, 50 XM3600); tỉ lệ đúng giảm gần nửa còn lỗi \emph{sai vật thể} tăng $2{,}5\times$ khi ra ngoài miền. (b) Diễn biến validation của \texttt{R2} (LiT) qua 5 epoch, minh họa vì sao chọn theo \texttt{mean} (epoch 5) đảo ngược hoàn toàn kết luận ngoài miền so với chọn theo \texttt{t2i} (epoch 1).}
+  \label{fig:error_lit}
+\end{figure*}
+
+\subsection{RQ3: Huấn luyện trước trên COCO Dịch máy}
 
 Bảng~\ref{tab:rq3_multidata} so sánh mô hình học trực tiếp trên OpenViIC (\texttt{E4}), mô hình chỉ học trên 114.436 ảnh COCO-vi dịch máy (\texttt{E7}) và mô hình tinh chỉnh từ \texttt{E7} sang OpenViIC (\texttt{E6}), dùng chung encoder \texttt{clip\_b32} và decoder Transformer:
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
@@ -237,8 +255,6 @@ Phân tích ngôn ngữ trên chú thích hạt giống 1 (bảng chi tiết ở
 
 \subsection{RQ4: So sánh Đơn vị Tách từ Tiếng Việt}
 
-\inputwidetable{tables/table4_rq4_tokenizer.tex}
-
 Bảng~\ref{tab:rq4_tokenizer} cho thấy khi chấm công bằng theo âm tiết trên cùng kiến trúc \texttt{clip\_b32} + Transformer:
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
   \item \textbf{Từ ghép \texttt{pyvi} (\texttt{E8})} không đem lại cải thiện rõ rệt so với âm tiết (\texttt{E4}): đạt 56,60 trên \texttt{openviic\_test} (+0,73), nhưng ngang bằng trên \texttt{xm3600\_test} (29,79 so với 29,86) và thấp hơn trên \texttt{uitviic\_test} (12,67 so với 14,69).
@@ -247,24 +263,22 @@ Bảng~\ref{tab:rq4_tokenizer} cho thấy khi chấm công bằng theo âm tiế
 
 Kiểm chứng mức trần OOV (đưa chính câu tham chiếu qua \texttt{decode(encode($\cdot$))} trên \texttt{openviic\_test}) lý giải phần lớn chênh lệch này: trên 1.741 ảnh sạch OOV, cả ba tokenizer đạt đúng cùng mức trần \textbf{249,54} CIDEr; nhưng trên toàn bộ 2.001 ảnh, tỉ lệ \texttt{<unk>} bằng 0,00\% ở \texttt{tok\_bpe}, 0,53\% ở \texttt{tok\_syllable} và tăng gấp đôi lên 1,07\% ở \texttt{tok\_word} ($\text{min\_freq}=5$), tạo ra mức trần toàn tập lệch sẵn gần 10 điểm (247,88 so với 242,36 và 237,36). Do đó, tách âm tiết là lựa chọn mặc định gọn nhẹ, ổn định và không phụ thuộc công cụ tách từ ngoài.
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/fig_qualitative_examples.jpg}
+  \caption{Ví dụ định tính thực tế từ \texttt{openviic\_test} và \texttt{xm3600\_test}: (a) mô tả đúng trong miền; (b) thiên lệch văn hóa OpenViIC áp lên tượng đá phương Tây (\emph{``mặc áo dài màu vàng''}); (c) lặp khuôn câu nặng; (d) bẫy độ đo CIDEr --- \texttt{E3} nhận 296,85 điểm dù bịa \emph{``đứng cạnh một chiếc xe máy''}, trong khi \texttt{E6} (RQ3) nhận đúng hành động \emph{``đang chạy trên đường''}.}
+  \label{fig:qualitative}
+\end{figure*}
+
 \subsection{RQ5: Tìm Ảnh bằng Câu Tiếng Việt}
 
-\inputwidetable{tables/table5_rq5_retrieval.tex}
-
-Bảng~\ref{tab:rq5_retrieval} tổng hợp kết quả truy hồi hai chiều của \texttt{R1--R4}:
+Bảng~\ref{tab:rq5_retrieval} tổng hợp kết quả truy hồi hai chiều của \texttt{R1}--\texttt{R4}:
 \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
   \item \textbf{Tinh chỉnh LiT (\texttt{R2}) cải thiện rõ rệt chiều \texttt{t2i} trên cả hai tập:} so với zero-shot \texttt{R1}, \texttt{R2} tăng $+3{,}51$ T2I R@1 trên \texttt{openviic\_test} (24,81 $\to$ 28,32) và $+4{,}53$ trên tập ngoài miền \texttt{xm3600\_test} (54,05 $\to$ 58,59), đồng thời nâng trung bình 6 chỉ số từ 51,27 lên 53,32 và 79,67 lên 81,31. Điều này cho thấy khóa tháp ảnh và 6 lớp đầu XLM-R giúp bảo toàn tốt khả năng tổng quát hóa đa ngữ.
   \item \textbf{Bẫy chọn checkpoint đảo ngược kết luận (Hình~\ref{fig:error_lit}b):} Ở phiên bản đầu chọn theo \texttt{mean} cả 6 chỉ số, điểm \texttt{i2t} tăng liên tục qua 5 epoch ($61{,}81 \to 66{,}05$) đã kéo \texttt{mean} đạt đỉnh ở epoch 5 (56,20) trong khi chiều \texttt{t2i} giảm từ epoch 1 ($48{,}62 \to 46{,}34$). Chọn epoch 5 làm \texttt{xm3600\_test} tụt xuống 75,85 (thấp hơn \texttt{R1} 3,82 điểm), dẫn tới kết luận sai rằng tinh chỉnh làm hỏng tổng quát hóa. Đổi sang tiêu chí \texttt{select\_by=t2i} đúng nhiệm vụ chọn epoch 1 và cho kết quả ngược lại (+1,64).
-  \item \textbf{Đối chiếu mốc mạnh \texttt{R3} và đối chứng \texttt{R4}:} Jina CLIP v2 (\texttt{R3}, 865M tham số, ảnh 512px) dẫn đầu tuyệt đối (30,07 và 63,86 T2I R@1), song trên \texttt{openviic\_test} \texttt{R2} (~150M, chỉ tinh chỉnh nhánh chữ) đã rút ngắn khoảng cách xuống còn 1,75 điểm.\footnote{Quá trình chạy \texttt{R3} trên \texttt{transformers} 5.x còn phát hiện lỗi buffer không bền \texttt{rope.freqs\_cos/sin} bị khởi tạo rác ($|\max| = 2{,}1\times 10^{37}$) gây tràn \texttt{fp32} ra NaN thầm lặng; chỉ khi bổ sung cổng kiểm \texttt{isfinite} và dựng lại buffer RoPE thì kết quả mới hợp lệ.} Ngược lại, \texttt{R4} (BM25 trên caption sinh của \texttt{E5}) sụp đổ xuống chỉ còn 6,21\% T2I R@1 trên OpenViIC và 3,09\% trên XM3600 do hai nút cổ chai nối tiếp: câu sinh ngắn (~15 âm tiết) mất chi tiết phụ của ảnh và BM25 không khớp được từ đồng nghĩa.
+  \item \textbf{Đối chiếu mốc mạnh \texttt{R3} và đối chứng \texttt{R4}:} Jina CLIP v2 (\texttt{R3}, 865M tham số, ảnh 512px) dẫn đầu tuyệt đối (30,07 và 63,86 T2I R@1), song trên \texttt{openviic\_test} \texttt{R2} ($\approx$150M, chỉ tinh chỉnh nhánh chữ) đã rút ngắn khoảng cách xuống còn 1,75 điểm.\footnote{Quá trình chạy \texttt{R3} trên \texttt{transformers} 5.x còn phát hiện lỗi buffer không bền \texttt{rope.freqs\_cos/sin} bị khởi tạo rác ($|\max| = 2{,}1\times 10^{37}$) gây tràn \texttt{fp32} ra NaN thầm lặng; chỉ khi bổ sung cổng kiểm \texttt{isfinite} và dựng lại buffer RoPE thì kết quả mới hợp lệ.} Ngược lại, \texttt{R4} (BM25 trên caption sinh của \texttt{E5}) sụp đổ xuống chỉ còn 6,21\% T2I R@1 trên OpenViIC và 3,09\% trên XM3600 do hai nút cổ chai nối tiếp: câu sinh ngắn ($\approx$15 âm tiết) mất chi tiết phụ của ảnh và BM25 không khớp được từ đồng nghĩa.
   \item \textbf{Phân tích lỗi truy hồi của \texttt{R2}:} T2I R@1 trên \texttt{openviic\_test} gần như phẳng theo độ dài câu truy vấn (28,64 cho $\le 10$ âm tiết; 28,08 cho 11--20; 28,97 cho $>20$), và nhóm 20 truy vấn xếp hạng sai nặng nhất tập trung vào thuộc tính màu sắc, vị trí không gian (\emph{bên phải, góc trái}) và số lượng.
 \end{itemize}
-
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.94\textwidth]{figures/fig_error_and_lit.png}
-  \caption{(a) Phân bố 6 nhãn lỗi của \texttt{E5\_s1} trên 150 ảnh kiểm tra trực quan (100 OpenViIC, 50 XM3600); tỉ lệ đúng giảm gần nửa còn lỗi \emph{sai vật thể} tăng $2{,}5\times$ khi ra ngoài miền. (b) Diễn biến validation của \texttt{R2} (LiT) qua 5 epoch, minh họa vì sao chọn theo \texttt{mean} (epoch 5) đảo ngược hoàn toàn kết luận ngoài miền so với chọn theo \texttt{t2i} (epoch 1).}
-  \label{fig:error_lit}
-\end{figure*}
 
 \subsection{Phân tích Lỗi Định tính 150 Ảnh và Bẫy CIDEr}
 
@@ -276,20 +290,13 @@ Chúng tôi lấy mẫu ngẫu nhiên cố định (\texttt{seed=42}) gồm 100 
 \textbf{đếm sai} 9 (6,00\%) và
 \textbf{khác} 8 (5,33\%, chủ yếu sinh \texttt{<unk>} và ảnh chứa nhiều chữ).
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.86\textwidth]{figures/fig_qualitative_examples.jpg}
-  \caption{Ví dụ định tính thực tế từ \texttt{openviic\_test} và \texttt{xm3600\_test}: (a) mô tả đúng trong miền; (b) thiên lệch văn hóa OpenViIC áp lên tượng đá phương Tây (\emph{``mặc áo dài màu vàng''}); (c) lặp khuôn câu nặng; (d) bẫy độ đo CIDEr --- \texttt{E3} nhận 296,85 điểm dù bịa \emph{``đứng cạnh một chiếc xe máy''}, trong khi \texttt{E6} (RQ3) nhận đúng hành động \emph{``đang chạy trên đường''}.}
-  \label{fig:qualitative}
-\end{figure*}
-
 Hình~\ref{fig:qualitative} minh họa bốn hiện tượng tiêu biểu: (1) trên ảnh ngoài miền, mô hình chỉ học từ OpenViIC thường áp khuôn cảnh phố xá và trang phục Việt Nam lên đối tượng lạ (gọi tượng đá phương Tây là \emph{``mặc áo dài màu vàng''} ở Hình~\ref{fig:qualitative}b, hay gọi linh cẩu trong bụi cỏ là \emph{``vật thể màu vàng''}); (2) lỗi lặp cụm từ do suy luận tự hồi quy (\emph{``một ly nước có hai ly nước và một ly nước''}, Hình~\ref{fig:qualitative}c); (3) ảnh chứa văn bản (giao diện điện thoại, bao bì, bảng điểm) khiến mô hình lùi về mô tả chung \emph{``nhiều dòng chữ màu \ldots''}; và đặc biệt (4) \textbf{bẫy độ đo CIDEr} ở ảnh \texttt{fb548bd4e87c660b} (Hình~\ref{fig:qualitative}d): \texttt{E3} đạt CIDEr 296,85 (đứng thứ 2 toàn tập XM3600) dù sai cả hành động lẫn vật thể (\emph{``đứng cạnh một chiếc xe máy''} thay vì \emph{``đang chạy''}), chỉ vì trùng tiền tố khuôn mẫu \emph{``một người phụ nữ mặc áo màu đỏ đang''}.
 
 % ============================================================================
 \section{Kết luận}
 % ============================================================================
 
-Chúng tôi đã xây dựng bộ thực nghiệm chuẩn hóa và khử trùng lặp SSCD cho sinh chú thích ảnh và tìm ảnh bằng câu tiếng Việt. Năm phát hiện thực nghiệm chính gồm: (1) kiến trúc Transformer chỉ vượt trội LSTM + Attention khi kết hợp đặc trưng CLIP giàu thông tin, được giải thích trực tiếp bởi hiện tượng sụp đổ attention của LSTM sau 1--2 từ đầu; (2) \texttt{beam3} ($\alpha=0{,}8$) là chiến lược giải mã tốt nhất trên cả 4 kiến trúc; (3) huấn luyện trước trên COCO-vi dịch máy rồi tinh chỉnh trên OpenViIC (\texttt{E6}) đạt CIDEr cao nhất toàn dự án (62,69 trong miền; 45,35 trên XM3600) đồng thời xóa gần hết lối dịch máy; (4) tách từ ghép không vượt tách âm tiết và làm tăng gấp đôi OOV, trong khi BPE chỉ nhỉnh $\sim 1$ CIDEr chủ yếu nhờ khử OOV; và (5) tinh chỉnh nhánh văn bản LiT (\texttt{R2}) với tiêu chí chọn checkpoint đúng chiều \texttt{t2i} nâng T2I R@1 cả trong lẫn ngoài miền, vượt xa đối chứng sinh caption kết hợp BM25 (\texttt{R4}).
+Chúng tôi đã xây dựng bộ thực nghiệm chuẩn hóa và khử trùng lặp SSCD cho sinh chú thích ảnh và tìm ảnh bằng câu tiếng Việt. Năm phát hiện thực nghiệm chính gồm: (1) kiến trúc Transformer chỉ vượt trội LSTM + Attention khi kết hợp đặc trưng CLIP giàu thông tin, được giải thích trực tiếp bởi hiện tượng sụp đổ attention của LSTM sau 1--2 từ đầu; (2) \texttt{beam3} ($\alpha=0{,}8$) là chiến lược giải mã tốt nhất trên cả 4 kiến trúc; (3) huấn luyện trước trên COCO-vi dịch máy rồi tinh chỉnh trên OpenViIC (\texttt{E6}) đạt CIDEr cao nhất toàn dự án (62,69 trong miền; 45,35 trên XM3600) đồng thời xóa gần hết lối dịch máy; (4) tách từ ghép không vượt tách âm tiết và làm tăng gấp đôi OOV, trong khi BPE chỉ nhỉnh $\approx 1$ CIDEr chủ yếu nhờ khử OOV; và (5) tinh chỉnh nhánh văn bản LiT (\texttt{R2}) với tiêu chí chọn checkpoint đúng chiều \texttt{t2i} nâng T2I R@1 cả trong lẫn ngoài miền, vượt xa đối chứng sinh caption kết hợp BM25 (\texttt{R4}).
 
 % ============================================================================
 \section*{Hạn chế (Limitations)}
@@ -297,7 +304,7 @@ Chúng tôi đã xây dựng bộ thực nghiệm chuẩn hóa và khử trùng 
 
 \begin{enumerate}[leftmargin=1.3em, itemsep=1pt, topsep=2pt]
   \item \textbf{Dữ liệu kiểm thử không đồng đều:} Sau lọc trùng SSCD, \texttt{ktvic\_test} chỉ còn 157 ảnh (vẫn còn 66 ảnh giao với \texttt{openviic\_test}) và \texttt{uitviic\_test} có 231 ảnh thuần thể thao; ngoài ra 20 cặp cận biên cosine 0,75--0,80 vẫn chứa một số ảnh tin tức cắt khung nhẹ.
-  \item \textbf{Số hạt giống ở các mở rộng:} Do giới hạn quota GPU Kaggle, \texttt{E6--E7} mới chạy 2 hạt giống (nên chênh lệch \texttt{E6} so với \texttt{E5} trong miền $+2{,}20$ chưa vượt $2\sigma$), còn \texttt{E8--E9} và \texttt{R1--R3} mới chạy 1 hạt giống. Riêng \texttt{E6/E7} dùng \texttt{tok\_syllable\_rq3} nên chưa cô lập tuyệt đối tác động từ vựng với \texttt{E4}.
+  \item \textbf{Số hạt giống ở các mở rộng:} Do giới hạn quota GPU Kaggle, \texttt{E6}--\texttt{E7} mới chạy 2 hạt giống (nên chênh lệch \texttt{E6} so với \texttt{E5} trong miền $+2{,}20$ chưa vượt $2\sigma$), còn \texttt{E8}--\texttt{E9} và \texttt{R1}--\texttt{R3} mới chạy 1 hạt giống. Riêng \texttt{E6}/\texttt{E7} dùng \texttt{tok\_syllable\_rq3} nên chưa cô lập tuyệt đối tác động từ vựng với \texttt{E4}.
   \item \textbf{Giới hạn của độ đo tự động:} Thiếu METEOR tiếng Việt và CIDEr nhạy mạnh với khuôn mở đầu trùng n-gram (như trường hợp 296,85 điểm ở Hình~\ref{fig:qualitative}d; 55,33\% câu mẫu 150 ảnh của \texttt{E5} vẫn còn lỗi dù CIDEr đạt 60,49).
   \item \textbf{Đặc trưng ảnh đóng băng và thiếu OCR:} Khóa hoàn toàn backbone ảnh khiến mô hình yếu ở đếm số lượng, màu sắc chi tiết nhỏ, quan hệ không gian (ở cả caption và \texttt{R2}) cũng như ảnh chứa văn bản. Chúng tôi cũng chưa tinh chỉnh toàn bộ tháp ảnh hay huấn luyện tối ưu trực tiếp CIDEr (SCST).
   \item \textbf{Siêu tham số giải mã và LiT:} $\alpha=0{,}8$ được quét trên \texttt{openviic\_val} hạt giống 1; ở \texttt{R2}, đỉnh \texttt{t2i} rơi ngay epoch 1 gợi ý cần khảo sát tốc độ học thấp hơn $2\times 10^{-5}$ ở nghiên cứu tiếp theo.
@@ -308,9 +315,9 @@ Chúng tôi đã xây dựng bộ thực nghiệm chuẩn hóa và khử trùng 
 % ============================================================================
 
 \paragraph{Đóng góp thành viên.}
-\textbf{Mảng A (Trương Huy Hoàng -- 24022341):} chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và \texttt{evaluate.py}, thí nghiệm \texttt{E8--E9}, \texttt{R4}, đánh giá giải mã Bảng 6, script tạo bảng LaTeX \texttt{make\_tables.py}, tổng hợp phân tích lỗi 150 ảnh và giao diện demo Gradio.
+\textbf{Mảng A (Trương Huy Hoàng -- 24022341):} chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và \texttt{evaluate.py}, thí nghiệm \texttt{E8}--\texttt{E9}, \texttt{R4}, đánh giá giải mã Bảng~\ref{tab:decoding}, script tạo bảng LaTeX \texttt{make\_tables.py}, tổng hợp phân tích lỗi 150 ảnh và giao diện demo Gradio.
 \textbf{Mảng B (Dương Việt Hưng -- 24022347):} trích xuất toàn bộ đặc trưng ảnh (ResNet-50, CLIP ViT-B/32, ViT-B/16, COCO-vi), \texttt{CaptionDataset}, vòng huấn luyện chung, bộ giải mã LSTM + Attention, thí nghiệm \texttt{E1, E3, E6, E7} và phân tích RQ3 cùng attention LSTM.
-\textbf{Mảng C (Dương Quang Minh -- 24022401):} bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi \texttt{R1--R3} (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thí nghiệm \texttt{E2, E4, E5}, phân tích cross-attention và backend demo. Cả ba thành viên cùng thực hiện gán nhãn lỗi 150 ảnh, review chéo mã nguồn và hoàn thiện báo cáo.
+\textbf{Mảng C (Dương Quang Minh -- 24022401):} bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi \texttt{R1}--\texttt{R3} (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thí nghiệm \texttt{E2, E4, E5}, phân tích cross-attention và backend demo. Cả ba thành viên cùng thực hiện gán nhãn lỗi 150 ảnh, review chéo mã nguồn và hoàn thiện báo cáo.
 
 \paragraph{Khai báo sử dụng công cụ AI.}
 Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.6/5.5, mảng B và C) để hỗ trợ sinh mã khung, viết unit test, gỡ lỗi tương thích thư viện và tổng hợp nháp phân tích, được ghi chép đầy đủ trong tệp \texttt{docs/ai\_usage.md} của kho mã nguồn. Toàn bộ mã nguồn được kiểm chứng bằng bộ 110 unit test tự động (\texttt{pytest}) cùng cổng \emph{overfit 1 batch}, và mọi thí nghiệm huấn luyện/đánh giá thật đều do thành viên trực tiếp thực thi trên Kaggle GPU, đối chiếu chéo số liệu giữa các mảng và tự xem trực quan toàn bộ 150 ảnh phân tích lỗi. Các thành viên hoàn toàn chịu trách nhiệm về độ chính xác của mã nguồn, số liệu và nội dung bài báo.
@@ -318,7 +325,7 @@ Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.
 \bibliography{references}
 
 % ============================================================================
-\clearpage
+\newpage
 \appendix
 \section{Số liệu Bổ trợ: Quét $\alpha$ và Phân tích Ngôn ngữ RQ3}
 \label{app:extra}
@@ -326,9 +333,10 @@ Nhóm sử dụng Antigravity (Gemini, mảng A) và Claude Code (Claude Opus 4.
 
 Bảng~\ref{tab:alpha_sweep} tổng hợp kết quả quét hệ số phạt độ dài $\alpha$ trên \texttt{openviic\_val}; Bảng~\ref{tab:rq3_lang} đối chiếu tần suất từ vựng văn hóa Việt Nam và các cụm lối dịch máy trong RQ3.
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \footnotesize
+  \renewcommand{\arraystretch}{0.92}
   \setlength{\tabcolsep}{4pt}
   \fitcol{%
   \begin{tabular}{rrrrr}
@@ -348,9 +356,10 @@ Bảng~\ref{tab:alpha_sweep} tổng hợp kết quả quét hệ số phạt đ�
   \label{tab:alpha_sweep}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[!ht]
   \centering
   \footnotesize
+  \renewcommand{\arraystretch}{0.92}
   \setlength{\tabcolsep}{3pt}
   \fitcol{%
   \begin{tabular}{lrrrr}
