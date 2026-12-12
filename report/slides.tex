@@ -233,7 +233,7 @@
     \begin{column}{0.48\textwidth}
       \subhead{Lưu ý khi đọc bảng số kiểm thử}
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Không so ngang CIDEr giữa các tập test:} \texttt{xm3600} chỉ có 2,04 câu/ảnh (vs 5,00) và 41,1\% âm tiết lạ.
+        \item \textbf{Không so ngang CIDEr giữa các tập test:} \texttt{xm3600} chỉ có 2,04 câu/ảnh (vs 5,00) và 25,5\% loại âm tiết lạ (1,2\% theo lượt).
         \item \texttt{ktvic} (157) \& \texttt{uitviic} (231) nhỏ, phương sai cao $\Rightarrow$ kết luận chính dựa vào \texttt{openviic\_test} \& \texttt{xm3600\_test}.
         \item p95 OpenViIC $= 28$ âm tiết $\Rightarrow$ chốt \texttt{max\_len=32}.
       \end{itemize}
@@ -383,7 +383,7 @@
       \subhead{Nhất quán trên cả 4 kiến trúc}
       \begin{itemize}\setlength{\itemsep}{4pt}
         \item \good{\texttt{beam3} ($\alpha=0{,}8$) thắng tuyệt đối \texttt{greedy}:} tăng $+1{,}33$ đến $+2{,}20$ CIDEr và $+0{,}93$ đến $+1{,}59$ BLEU-4.
-        \item \warn{\texttt{beam5} giảm đều mọi chỉ số} ($-0{,}24$ đến $-0{,}95$ CIDEr) vì beam rộng ưu tiên khuôn câu chung chung an toàn.
+        \item \warn{\texttt{beam5} giảm đều mọi chỉ số} ($-0{,}24$ đến $-0{,}95$ CIDEr), phù hợp với xu hướng suy giảm khi mở rộng beam quá lớn.
       \end{itemize}
 
       \vspace{0.35cm}
@@ -536,7 +536,7 @@
       \subhead{Hiệu quả LiT (\texttt{R2}) \& sụp đổ BM25 (\texttt{R4})}
       \begin{itemize}\setlength{\itemsep}{3.5pt}
         \item \texttt{R2} vượt \texttt{R1} chiều \texttt{t2i} ở cả hai miền (\good{+3,51} OpenViIC, \good{+4,53} XM3600 R@1); đổi lại \texttt{i2t} R@1 giảm nhẹ ($-1{,}75$ / $-2{,}14$).
-        \item Chỉ tinh chỉnh nhánh chữ ($\approx$150M), \texttt{R2} bám sát mốc 865M \texttt{R3} trong miền (chênh 1,75 điểm).
+        \item Tổng 366M tham số (chỉ tinh chỉnh 43,3M ở nhánh chữ), \texttt{R2} bám sát mốc 865M \texttt{R3} trong miền (chênh 1,75 điểm).
         \item \texttt{R4} sụp đổ vì câu sinh ngắn ($\approx$15 âm tiết) mất chi tiết phụ và BM25 không khớp được từ đồng nghĩa.
       \end{itemize}
     \end{column}
