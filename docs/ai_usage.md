@@ -1,6 +1,6 @@
 # Nhật ký sử dụng AI
 
-Mọi lần sử dụng công cụ AI để hỗ trợ sinh mã hoặc tổng hợp nháp tài liệu đều được ghi lại đầy đủ tại đây và tóm tắt trong mục "Đóng góp thành viên và Khai báo sử dụng công cụ AI" của báo cáo cuối (`report/main.tex`).
+Mọi lần sử dụng công cụ AI để hỗ trợ sinh mã hoặc tổng hợp nháp tài liệu đều được ghi lại đầy đủ tại đây và tóm tắt trong mục "Đóng góp thành viên và Khai báo sử dụng công cụ AI" của báo cáo cuối (`report/reports.pdf`).
 
 Quy ước mỗi mục: **ngày · người thực hiện · công cụ · nội dung · mức kiểm chứng**.
 Mức kiểm chứng:
@@ -308,7 +308,7 @@ Công cụ: Antigravity (Gemini), giai đoạn chuẩn bị dữ liệu và hoà
 ### Gán nhãn lỗi 150 ảnh và tài liệu báo cáo
 
 - **Gán nhãn 150 ảnh (`report/tables/error_sheet_150.csv`):** ghép dự đoán từ `E5_s1`, xuất lưới ảnh thật trong `vicap-data/images/` để cả 3 thành viên kiểm tra trực quan 150 cặp (ảnh, caption dự đoán, 2 câu tham chiếu), phân loại theo 6 nhãn chuẩn và tổng hợp vào `docs/error_analysis.md`.
-- **Tài liệu báo cáo & slide:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/rq4_tokenizer.md`, bộ báo cáo LaTeX ACL hoàn chỉnh trên Overleaf (`report/main.tex`, `report/references.bib`, 4 hình `report/figures/fig_*`, 6 bảng `report/tables/table1..6.tex`) và bộ slide thuyết trình Beamer (`report/slides.tex`). Các thành viên kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo.
+- **Tài liệu báo cáo & slide:** dựa trên số liệu thực nghiệm đã kiểm chứng trong `docs/` và `runs/`, tổng hợp thành `docs/rq4_tokenizer.md`, báo cáo khoa học hoàn chỉnh (`report/reports.pdf`, 4 hình `report/figures/fig_*`, 6 bảng `report/tables/table1..6.tex`) và bộ slide thuyết trình (`report/slides.pdf`). Các thành viên kiểm tra đối chiếu lại từng số liệu và quyết định nội dung cuối cùng đưa vào báo cáo.
 
 ## Dương Việt Hưng (`24022347`) — Đặc trưng ảnh, LSTM + Attention & tiền huấn luyện COCO-vi (`RQ3`)
 

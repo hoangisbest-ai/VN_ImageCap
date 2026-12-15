@@ -9,8 +9,8 @@ Hệ thống thực nghiệm có điều khiển cho hai bài toán liên phươ
 | Thành viên | MSSV | Nhiệm vụ chính |
 |---|---|---|
 | Trương Huy Hoàng | `24022341` | Chuẩn hóa dữ liệu, lọc trùng SSCD, chốt split, 3 bộ tokenizer tiếng Việt, hệ thống độ đo và `src/evaluate.py`, thực nghiệm `E8`–`E9` (RQ4), `R4` (BM25), đánh giá giải mã (Bảng 6), script tạo bảng LaTeX `scripts/make_tables.py`, tổng hợp phân tích lỗi 150 ảnh, giao diện demo Gradio |
-| Dương Việt Hưng | `24022347` | Trích xuất đặc trưng ảnh (`ResNet-50`, `CLIP ViT-B/32`, `CLIP ViT-B/16`, `COCO-vi`), `CaptionDataset`, vòng huấn luyện chung (`src/train.py`), bộ giải mã LSTM + Attention, thực nghiệm `E1, E3, E6, E7`, phân tích RQ3 và attention LSTM |
-| Dương Quang Minh | `24022401` | Bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi `R1`–`R3` (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thực nghiệm `E2, E4, E5`, phân tích cross-attention và backend demo |
+| Dương Việt Hưng | `24022347` | Trích xuất đặc trưng ảnh (`ResNet-50`, `CLIP ViT-B/32`, `CLIP ViT-B/16`, `COCO-vi`), `CaptionDataset`, vòng huấn luyện chung (`src/train.py`), bộ giải mã LSTM + Attention, thực nghiệm `E1, E3, E6, E7`, phân tích RQ3 và script vẽ bản đồ attention (`scripts/plot_attention.py`) |
+| Dương Quang Minh | `24022401` | Bộ giải mã Transformer tự viết, giải mã greedy/beam search và quét $\alpha$, mô hình truy hồi `R1`–`R3` (InfoNCE, tinh chỉnh LiT, khắc phục lỗi RoPE trên Jina CLIP v2), thực nghiệm `E2, E4, E5`, đo entropy/đỉnh attention LSTM và cross-attention cùng backend demo |
 
 Cả ba thành viên cùng thực hiện gán nhãn trực quan 150 ảnh phân tích lỗi, rà soát chéo mã nguồn và hoàn thiện báo cáo khoa học.
 
@@ -25,7 +25,7 @@ Cả ba thành viên cùng thực hiện gán nhãn trực quan 150 ảnh phân 
 - `data/splits/`: danh sách định danh ảnh sạch của từng split sau khi lọc trùng SSCD.
 - `notebooks/`: 4 notebook chạy chuẩn bị dữ liệu cục bộ và thực nghiệm trên Kaggle GPU.
 - `app/`: ứng dụng web demo cục bộ dùng Gradio (`app/demo.py`).
-- `report/`: báo cáo ACL (`main.tex`), slide thuyết trình Beamer (`slides.tex`), 6 bảng LaTeX tự sinh (`tables/`), hình minh họa (`figures/`) và tài liệu tham khảo (`references.bib`).
+- `report/`: báo cáo khoa học hoàn chỉnh (`reports.pdf`), slide thuyết trình (`slides.pdf`), bảng tổng hợp kết quả thực nghiệm (`tables/`) và hình minh họa (`figures/`).
 - `docs/`: báo cáo thống kê dữ liệu, khử trùng lặp, phân tích các câu hỏi nghiên cứu RQ1–RQ5, phân tích lỗi và nhật ký sử dụng AI (`ai_usage.md`).
 - `tests/`: 22 tệp kiểm thử tự động (`pytest`).
 
@@ -186,11 +186,12 @@ python app/demo.py \
 
 ---
 
-## 8. Báo cáo LaTeX & Slide thuyết trình (`report/`)
+## 8. Báo cáo & Slide thuyết trình (`report/`)
 
-- Báo cáo hoàn chỉnh chuẩn ACL (`XeLaTeX`): `report/main.tex` (kèm `references.bib`, `tables/table1_*.tex`..`table6_*.tex`, `figures/fig_*`).
-- Slide thuyết trình Beamer (`XeLaTeX`): `report/slides.tex`.
-- Hướng dẫn biên dịch trên Overleaf xem tại [report/README_OVERLEAF.md](report/README_OVERLEAF.md).
+- Báo cáo khoa học hoàn chỉnh (chuẩn ACL): [report/reports.pdf](report/reports.pdf).
+- Slide thuyết trình: [report/slides.pdf](report/slides.pdf).
+- Bảng số liệu tổng hợp tự sinh (`results.md`, `results.csv`, `table1_*.tex`..`table6_*.tex`, bảng phân tích lỗi và truy hồi): `report/tables/`.
+- Hình minh họa báo cáo (`fig_*`): `report/figures/`.
 
 ---
 
